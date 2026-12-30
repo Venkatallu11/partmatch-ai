@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PartMatch AI · Industrial sourcing</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong class="logo"
+          ><svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true">
+            <path fill="#007966" d="M16 0 31 8v17l-15 9L1 25V8Z" />
+            <circle cx="16" cy="17" r="8" fill="white" />
+            <circle cx="16" cy="17" r="4" fill="#007966" /></svg
+          >PartMatch <em>AI</em></strong
+        >
+        <span class="sub">Sourcing workspace</span>
+        <button id="openList">Quote list <b id="count">0</b></button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <svg id="drawing" viewBox="0 0 350 300" aria-hidden="true">
+          <defs>
+            <linearGradient id="steel" x2=".8" y2="1">
+              <stop stop-color="#fff" />
+              <stop offset=".35" stop-color="#91acbb" />
+              <stop offset=".55" stop-color="#e5f2f8" />
+              <stop offset="1" stop-color="#56768a" />
+            </linearGradient>
+            <radialGradient id="ball" cx=".3" cy=".25" r=".8">
+              <stop stop-color="white" />
+              <stop offset=".48" stop-color="#96b1bf" />
+              <stop offset="1" stop-color="#163547" />
+            </radialGradient>
+          </defs>
+          <g stroke="#73ccbd" opacity=".65" fill="none">
+            <path stroke-dasharray="8 4" d="M20 147H340M176 0V280" />
+            <path
+              d="M40 23V279M34 30H176M34 264H176M35 35l10-10M35 269l10-10"
+            />
+          </g>
+          <g transform="translate(176 147)" stroke="#173848">
+            <circle r="117" fill="url(#steel)" />
+            <circle r="111" fill="none" stroke="white" />
+            <circle r="98" fill="#092337" stroke-width="4" />
+            <g id="balls"></g>
+            <circle r="73" fill="url(#steel)" />
+            <circle r="64" stroke="white" fill="none" />
+            <circle r="57" fill="#0c2536" stroke-width="6" />
+          </g>
+        </svg>
+        <div class="eyebrow">INDUSTRIAL PARTS &nbsp; / &nbsp; SOURCING</div>
+        <h1>Find the right part.</h1>
+        <p>
+          Check dimensions, compare specifications and prepare a quote request.
+        </p>
+        <form id="search">
+          <input
+            id="q"
+            aria-label="Part number, dimensions or description"
+            maxlength="100"
+            placeholder="Part number or dimensions"
+            type="search"
+          /><button>Search</button>
+        </form>
+        <div class="quick">
+          Try <button>6205DDU</button><button>25 × 52 × 15</button
+          ><button>P553000</button>
+        </div>
+      </section>
+      <div class="tabs">
+        <button id="local" aria-pressed="true">Bearing catalog</button
+        ><button id="live" aria-pressed="false">Supplier search</button>
+        <button id="compare" disabled>Compare (0)</button>
+      </div>
+      <div id="catalog">
+        <div class="bar">
+          <div>
+            <h2 id="found" aria-live="polite"></h2>
+            <small>NSK · Single-row deep groove ball bearings</small>
+          </div>
+          <div class="filters">
+            <select id="seal" aria-label="Closure">
+              <option value="">All closures</option>
+            </select>
+            <select id="clearance" aria-label="Radial clearance">
+              <option value="">All clearances</option>
+              <option>CN</option>
+              <option>C3</option></select
+            ><button id="reset">Reset</button>
+          </div>
+        </div>
+        <div id="parts"></div>
+      </div>
+      <div id="suppliers" hidden>
+        <div class="bar">
+          <div>
+            <h2>Supplier listings</h2>
+            <small
+              >Market is a search region. Confirm stock, origin, condition and
+              fit with the seller.</small
+            >
+          </div>
+          <select id="market" aria-label="Supplier market">
+            <option value="us">United States</option>
+            <option value="in">India</option>
+            <option value="cn">China</option>
+            <option value="gb">United Kingdom</option>
+            <option value="de">Germany</option>
+            <option value="ae">UAE</option>
+            <option value="au">Australia</option>
+            <option value="jp">Japan</option>
+          </select>
+        </div>
+        <div id="offers" aria-live="polite"></div>
+      </div>
+      <footer>
+        Check the machine manual and manufacturer data before ordering. Matching
+        dimensions alone do not establish fit.
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="title">
+      <div class="bar">
+        <h2 id="title"></h2>
+        <button id="close" aria-label="Close">✕</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div role="status" id="toast"></div>
+  </body>
+</html>
