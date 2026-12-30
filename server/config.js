@@ -1,0 +1,117 @@
+// Every setting comes from the environment and is read on access, so nothing
+// secret is ever written into the code or sent to the browser.
+
+const text = (name) => (process.env[name] ?? '').trim();
+
+const whole = (name, fallback) => {
+  const value = Number.parseInt(text(name), 10);
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
+};
+
+const list = (name) =>
+  text(name)
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+
+export const config = {
+  get isProduction() {
+    return Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production';
+  },
+  get databaseUrl() {
+    return text('DATABASE_URL') || text('POSTGRES_URL');
+  },
+  /** Public address, used in emails and payment redirects. */
+  get appUrl() {
+    if (text('APP_URL')) return text('APP_URL').replace(/\/+$/, '');
+    const vercelDomain = text('VERCEL_PROJECT_PRODUCTION_URL');
+    return vercelDomain ? `https://${vercelDomain}` : '';
+  },
+
+  // Search providers
+  get serperKey() {
+    return text('SERPER_API_KEY');
+  },
+  get ebayClientId() {
+    return text('EBAY_CLIENT_ID');
+  },
+  get ebayClientSecret() {
+    return text('EBAY_CLIENT_SECRET');
+  },
+  get ebayCampaignId() {
+    return text('EBAY_CAMPAIGN_ID');
+  },
+  get ebayVerificationToken() {
+    return text('EBAY_VERIFICATION_TOKEN');
+  },
+  get ebayNotifyEndpoint() {
+    return text('EBAY_NOTIFY_ENDPOINT') || `${this.appUrl}/api/ebay-notify`;
+  },
+  get exchangeRateKey() {
+    return text('EXCHANGE_RATE_API_KEY');
+  },
+  /** Sample offers instead of live ones. Never switched on automatically in production. */
+  get demoMode() {
+    return text('DEMO_MODE') === '1';
+  },
+  get searchReady() {
+    return this.demoMode || Boolean(this.serperKey) || this.ebayReady;
+  },
+  get ebayReady() {
+    return Boolean(this.ebayClientId && this.ebayClientSecret);
+  },
+  /** Paid upstream calls allowed per day before free usage is paused. */
+  get dailyCallLimit() {
+    return whole('DAILY_API_CALL_LIMIT', 2000);
+  },
+
+  // Photo identification. Needs both the key and an explicit model choice.
+  get anthropicKey() {
+    return text('ANTHROPIC_API_KEY');
+  },
+  get anthropicModel() {
+    return text('ANTHROPIC_MODEL');
+  },
+  get identifyReady() {
+    return Boolean(this.anthropicKey && this.anthropicModel);
+  },
+
+  // Email
+  get resendKey() {
+    return text('RESEND_API_KEY');
+  },
+  get emailFrom() {
+    return text('EMAIL_FROM');
+  },
+  get emailReady() {
+    return Boolean(this.resendKey && this.emailFrom);
+  },
+  get adminEmails() {
+    return list('ADMIN_EMAILS');
+  },
+  get leadsEmail() {
+    return text('LEADS_EMAIL') || this.adminEmails[0] || '';
+  },
+  get contactEmail() {
+    return text('CONTACT_EMAIL');
+  },
+
+  // Billing
+  get stripeKey() {
+    return text('STRIPE_SECRET_KEY');
+  },
+  get stripeWebhookSecret() {
+    return text('STRIPE_WEBHOOK_SECRET');
+  },
+  get stripePrices() {
+    return { pro: text('STRIPE_PRICE_PRO'), business: text('STRIPE_PRICE_BUSINESS') };
+  },
+  get billingReady() {
+    const { pro, business } = this.stripePrices;
+    return Boolean(this.stripeKey && this.stripeWebhookSecret && pro && business);
+  },
+
+  get cronSecret() {
+    return text('CRON_SECRET');
+  },
+};
