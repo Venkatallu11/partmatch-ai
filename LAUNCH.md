@@ -1,6 +1,6 @@
 # Launch checklist
 
-Do steps 1 to 3 **before** merging into `main`. The new version reads its keys and data from settings that do not exist yet, so merging first would take search and the eBay endpoint offline.
+Do steps 1 to 3 **before** the new version goes live. It reads its keys and data from settings that do not exist yet. Without them, search and the eBay endpoint stop working.
 
 ## Try it first
 
@@ -44,8 +44,9 @@ In Vercel, under **Settings > Environment Variables**, for Production:
 
 ## 4. Go live and check
 
-- [ ] In Vercel, open **Settings > Git** and check that this repository is connected. If it is not, connect it: otherwise changes on GitHub never reach the live site.
-- [ ] Merge into `main`. A new deployment should appear in Vercel within a minute.
+- [ ] Merge into `main`, if that has not been done yet.
+- [ ] In Vercel, open **Settings > Git** and connect this repository, with `main` as the production branch. In December 2026 the live site was not deployed from GitHub, so merging alone does not change it.
+- [ ] Deploy `main`: **Deployments > Create Deployment**. After that, every change on `main` goes live by itself.
 - [ ] Open `/api/health`. It should say `{"ok":true}`.
 - [ ] Search for `SKF 6205-2RS`. Offers should link to real shops.
 - [ ] Sign up with the address in `ADMIN_EMAILS` and confirm it from the email. `/admin` now opens. Its **Setup** tab shows what is still missing.
@@ -77,7 +78,7 @@ The checkout does not add sales tax, VAT or GST to the subscription. Ask an acco
 
 - [ ] **Vercel plan.** The Hobby plan is for non-commercial use only. Selling needs Pro.
 - [ ] **Provider terms.** Check that your Serper and eBay agreements allow showing their results in a paid product.
-- [ ] **Duty and tax figures.** The additional US duties in `tax-rates.json` were checked in December 2026. The base duties, the figures for other countries and the shipping estimates come from the first version of the site and have not been checked.
+- [ ] **Duty and tax figures.** The additional US duties in `tax-rates.json` were checked in December 2026. For goods from the United Arab Emirates the sources disagree: the Federal Register notice says 12.5%, which the app uses, and one law firm lists 10%. The base duties, the figures for other countries and the shipping estimates come from the first version of the site and have not been checked.
 - [ ] **Terms and privacy pages.** They describe what the software does. Have a lawyer review them, and add your business name and address.
 - [ ] **Licence.** This repository is public under the MIT licence, so anyone may copy and sell the code. If you do not want that, make it private and change the licence.
 
