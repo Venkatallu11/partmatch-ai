@@ -1,0 +1,7 @@
+# Searches cost money to run, so crawlers stay out of them.
+User-agent: *
+Disallow: /api/
+Disallow: /search
+Disallow: /admin
+Disallow: /account
+Disallow: /lists/
