@@ -51,9 +51,12 @@ export async function closeDatabase() {
 
 async function openPostgres() {
   if (!config.databaseUrl) {
-    throw new HttpError(503, 'not_configured', 'The service is not fully set up yet. Please try again later.', {
-      log: 'DATABASE_URL is not set',
-    });
+    throw new HttpError(
+      503,
+      'not_configured',
+      'This site has no database yet. If it is yours, add DATABASE_URL in its settings. LAUNCH.md has the steps.',
+      { log: 'DATABASE_URL is not set' },
+    );
   }
   const { default: pg } = await import('pg');
   const pool = new pg.Pool({

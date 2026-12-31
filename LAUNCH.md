@@ -2,6 +2,12 @@
 
 Do steps 1 to 3 **before** merging into `main`. The new version reads its keys and data from settings that do not exist yet, so merging first would take search and the eBay endpoint offline.
 
+## Try it first
+
+On your computer, `npm install` and `npm run dev` start the whole site at http://localhost:3000 with sample offers. It needs no keys.
+
+To try it online, deploy the branch as a preview on Vercel with two settings: a `DATABASE_URL` of its own and `DEMO_MODE` set to `1`.
+
 ## 1. Create new keys
 
 Do not reuse any key or password from the first version of the site. Create new ones and delete the old ones.
