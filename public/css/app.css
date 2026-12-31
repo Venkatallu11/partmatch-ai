@@ -1368,6 +1368,9 @@ figcaption {
   gap: 12px;
   margin-bottom: 8px;
 }
+.usage .num {
+  white-space: nowrap;
+}
 .auth {
   max-width: 440px;
   margin-inline: auto;
