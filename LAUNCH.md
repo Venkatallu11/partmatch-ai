@@ -21,7 +21,7 @@ Do not reuse any key or password from the first version of the site. Create new 
 
 ## 2. Create a database
 
-- [ ] In your Vercel project, open **Storage** and create a **Neon** Postgres database. If you are asked for **Credential Types**, keep **Long-lived secrets**.
+- [ ] In your Vercel project, open **Storage** and create a **Neon** Postgres database. For the region, choose **Washington, D.C.**, where the site runs: it cannot be changed later. If you are asked for **Credential Types**, keep **Long-lived secrets**.
 - [ ] Connect it to this project for **Production** only. Preview is ticked as well at first: untick it, so test versions cannot touch customer data.
 
 Vercel adds `DATABASE_URL` by itself. The tables are created on the first request.
