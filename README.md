@@ -4,7 +4,11 @@
 
 Industrial parts search for maintenance engineers, buyers and repair shops. One search checks Google Shopping in eight countries and eBay, then ranks the offers by what they cost at the buyer's door: price, shipping, duty, customs clearance and tax.
 
-**Live site:** https://partmatch-ai.vercel.app
+**[Open the showcase](https://partmatch-ai.vercel.app)** and press **Take the tour**. Every feature works right away on sample offers, without an account.
+
+| One search | A whole parts list | The owner's view |
+|---|---|---|
+| ![The cheapest exact match and the cheapest alternative for a contactor, with every offer below](docs/search.webp) | ![Eight parts, each with its best match and its cheapest alternative, and a total for the list](docs/list.webp) | ![Quote requests, paying customers and searches per day](docs/owner.webp) |
 
 ## What it does
 
@@ -28,7 +32,17 @@ Industrial parts search for maintenance engineers, buyers and repair shops. One 
 | Weekly price watches | | | 25 | 200 |
 | CSV export | | | Yes | Yes |
 
-Limits are set in [`server/plans.js`](server/plans.js). The amounts charged are set in Stripe.
+Limits are set in [`public/js/shared/plans.js`](public/js/shared/plans.js). The amounts charged are set in Stripe.
+
+## Showcase and live product
+
+The site opens as a showcase. It runs in the visitor's browser and needs no server, database or keys.
+
+- **Made up:** shops, offers, customers and figures. The shop names say so: *Muster*, *Namuna* and *Yangpin* are words for "sample". The answers to the three photos were prepared.
+- **Real:** recognising part numbers, matching and ranking offers, and the cost at the door. It is the same code the live product uses.
+- **Kept in the visitor's browser:** the lists, saved parts and quote requests they add. **Start over** in the account menu clears them.
+
+The live product is in this repository as well, with accounts, live search, email and payments. To switch it on, follow [LAUNCH.md](LAUNCH.md).
 
 ## Run it locally
 
@@ -39,9 +53,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Without any settings it uses a local database in `.data/` and made-up sample offers. For live offers, copy `.env.example` to `.env` and add your keys.
+Open http://localhost:3000 for the showcase.
 
-To put it online, follow [LAUNCH.md](LAUNCH.md).
+For the live product, set `SHOWCASE` to `false` in [`public/js/boot.js`](public/js/boot.js). Without any settings it then uses a local database in `.data/` and sample offers. For live offers, copy `.env.example` to `.env` and add your keys.
 
 ## How the landed cost is worked out
 
@@ -62,7 +76,7 @@ What it does not know:
 
 ### Updating the rates
 
-Edit [`tax-rates.json`](tax-rates.json), run `npm test`, then commit and deploy. `_updated` says when the file was last reviewed. If you change a US hydraulic rate, the worked example on the home page changes too, and a test will tell you.
+Edit [`public/js/shared/tax-rates.js`](public/js/shared/tax-rates.js), run `npm test`, then commit and deploy. `_updated` says when the file was last reviewed. If you change a US hydraulic rate, the worked example on the home page changes too, and a test will tell you.
 
 ## Tests
 
@@ -80,19 +94,21 @@ TEST_DATABASE_URL=postgres://localhost/partmatch_test node --test test/search.te
 
 ```
 public/            The site: plain HTML, CSS and JavaScript, with no build step
+  js/boot.js       Switches between showcase and live product
   js/views/        One file per page
+  js/shared/       Used by the site and the API: part numbers, currencies,
+                   landed cost, ranking, plans, duty and tax rates
+  js/showcase/     Answers the site's requests in the browser, and the tour
 server/            The API
-  search/          Search, part numbers, currencies and landed cost
+  search/          Live offers from Google Shopping and eBay
   config.js        Every setting, read from the environment
-  plans.js         What each plan includes
   schema.js        Database tables, created and updated automatically
 api/index.js       Entry point on Vercel
 scripts/dev.js     Local server
-tax-rates.json     Duty, tax and shipping estimates
 vercel.json        Routes, security headers and the daily job
 ```
 
-It runs on Vercel with a Postgres database. The only libraries are `pg`, `stripe`, `@anthropic-ai/sdk` and `@vercel/functions`.
+The live product runs on Vercel with a Postgres database. The only libraries are `pg`, `stripe`, `@anthropic-ai/sdk` and `@vercel/functions`.
 
 ## For Suppliers
 

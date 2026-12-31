@@ -370,6 +370,11 @@ html:not(.is-showcase) .showcase-only,
   color: var(--ink-soft);
   font-size: 0.875rem;
 }
+/* While a page loads, the footer would show for a moment and then jump down. */
+body:has(.bone) .foot,
+.in-app body:has(#view:empty) .foot {
+  visibility: hidden;
+}
 .foot .wrap {
   display: flex;
   flex-wrap: wrap;

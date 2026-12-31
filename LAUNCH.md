@@ -1,14 +1,14 @@
 # Launch checklist
 
-Steps 1 to 4 put the new version online. Everything after that can wait.
+The site is online as a showcase with sample offers, and needs nothing from this list. Follow it when you want real offers, accounts and payments.
 
-Keep to the order. The new version reads its keys and data from settings, so they have to be there before it replaces the old one.
+Steps 1 to 4 turn the showcase into the live product. Everything after that can wait. Keep to the order: the live product reads its keys and data from settings, so they have to be there before you switch the showcase off.
 
 ## Try it first
 
-On your computer, `npm install` and `npm run dev` start the whole site at http://localhost:3000 with sample offers. It needs no keys.
+In `public/js/boot.js`, change `const SHOWCASE = true;` to `false`. On your computer, `npm install` and `npm run dev` then start the live product at http://localhost:3000 with sample offers. It needs no keys.
 
-To try it online, deploy the branch as a preview on Vercel with two settings: a `DATABASE_URL` of its own and `DEMO_MODE` set to `1`.
+To try it online, deploy that change from its own branch as a preview on Vercel, with two settings: a `DATABASE_URL` of its own and `DEMO_MODE` set to `1`.
 
 ## 1. Create new keys
 
@@ -42,8 +42,8 @@ In Vercel, under **Settings > Environment Variables**, for Production:
 
 ## 4. Go live and check
 
-- [ ] Merge into `main`, if that has not been done yet.
-- [ ] In Vercel, open **Settings > Git** and connect this repository, with `main` as the production branch. If it is not in the list, allow the Vercel app to see it on GitHub. In December 2026 the live site was not deployed from GitHub, so merging alone does not change it.
+- [ ] In `public/js/boot.js`, change `const SHOWCASE = true;` to `false`, and merge that into `main`.
+- [ ] In Vercel, open **Settings > Git** and connect this repository, with `main` as the production branch. If it is not in the list, allow the Vercel app to see it on GitHub. Until it is connected, merging does not change the live site.
 - [ ] Open **Deployments > Create Deployment** and choose `main`. After that, every change on `main` goes live by itself.
 - [ ] Open `/api/health`. It should say `{"ok":true}`.
 - [ ] Search for `SKF 6205-2RS`. Offers should link to real shops.
@@ -86,7 +86,7 @@ The checkout does not add sales tax, VAT or GST to the subscription. Ask an acco
 
 - [ ] **Vercel plan.** The Hobby plan is for non-commercial use only. Selling needs Pro.
 - [ ] **Provider terms.** Check that your Serper and eBay agreements allow showing their results in a paid product.
-- [ ] **Duty and tax figures.** The additional US duties in `tax-rates.json` were checked in December 2026. For goods from the United Arab Emirates the sources disagree: the Federal Register notice says 12.5%, which the app uses, and one law firm lists 10%. The base duties, the figures for other countries and the shipping estimates come from the first version of the site and have not been checked.
+- [ ] **Duty and tax figures.** The additional US duties in `public/js/shared/tax-rates.js` were checked in December 2026. For goods from the United Arab Emirates the sources disagree: the Federal Register notice says 12.5%, which the app uses, and one law firm lists 10%. The base duties, the figures for other countries and the shipping estimates come from the first version of the site and have not been checked.
 - [ ] **Terms and privacy pages.** They describe what the software does. Have a lawyer review them, and add your business name and address.
 - [ ] **Licence.** This repository is public under the MIT licence, so anyone may copy and sell the code. If you do not want that, make it private and change the licence.
 

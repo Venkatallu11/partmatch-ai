@@ -10,15 +10,13 @@ import { mockNetwork, RATES, signedIn, withEnv } from './helpers.js';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 
-// What the stand-in needs of a browser: storage, and no waiting for show.
+// All the stand-in needs of a browser.
 const storage = new Map();
 globalThis.localStorage = {
   getItem: (key) => storage.get(key) ?? null,
   setItem: (key, value) => storage.set(key, String(value)),
   removeItem: (key) => storage.delete(key),
 };
-const later = globalThis.setTimeout;
-globalThis.setTimeout = (run, _, ...values) => later(run, 0, ...values);
 
 const get = (path) => answer(path);
 const post = (path, body = {}) => answer(path, { method: 'POST', body });

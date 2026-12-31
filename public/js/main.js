@@ -28,17 +28,11 @@ function drawAccount() {
   );
 }
 
-const demoBanner = () =>
-  inShowcase()
-    ? html`<div class="banner banner-showcase"><div class="wrap"><span><strong>Showcase</strong> with sample offers. The calculation is real.</span>
-        <button type="button" class="link" data-tour>Take the tour</button></div></div>`
-    : html`<div class="banner"><p class="wrap">Sample data: the offers on this site are made up, to show how it works.</p></div>`;
-
 function drawBanners() {
   const { config, user } = state;
   paint(
     banners,
-    html`${config?.features.demo && demoBanner()}
+    html`${config?.features.demo && !inShowcase() && html`<div class="banner"><p class="wrap">Sample data: the offers on this site are made up, to show how it works.</p></div>`}
     ${user?.awaitsConfirmation &&
     html`<div class="banner"><div class="wrap"><span>Confirm your email address with the link we sent to ${user.email}.</span>
       <button type="button" class="link" data-resend>Send it again</button></div></div>`}`,
