@@ -1,148 +1,104 @@
-# ⚙ PartMatch AI
+![PartMatch AI: find the part, know what it costs at your door](public/og.png)
 
-### The Google of Industrial Parts
+# PartMatch AI
 
-> Search real global suppliers instantly. Free forever.
+Industrial parts search for maintenance engineers, buyers and repair shops. One search checks Google Shopping in eight countries and eBay, then ranks the offers by what they cost at the buyer's door: price, shipping, duty, customs clearance and tax.
 
-🔗 **Live App:** https://partmatch-ai.vercel.app  
-🧪 **Test Suite:** https://partmatch-ai.vercel.app/test.html
+**Live site:** https://partmatch-ai.vercel.app
 
----
+## What it does
 
-## What It Does
+- **Search by part number or description.** Recognises part numbers and more than 40 brands, looks for alternatives to OEM numbers, and marks each offer as an exact match, an alternative or one to check.
+- **Landed cost on every offer**, for the quantity needed and in the buyer's currency. Each total opens into its lines, and estimates are marked as estimates.
+- **Parts lists.** Paste rows from Excel and every line gets its best match and cheapest alternative. Paid plans can export the result as CSV.
+- **Photo identification.** Reads a nameplate or a worn part and turns it into a search, using the Claude API.
+- **Saved parts and price watch.** Watched parts are checked weekly, with an email when the price drops.
+- **Quote requests** with a reference number, an email to you, and a status the customer can follow.
+- **Accounts and paid plans** through Stripe.
+- **Admin dashboard** at `/admin`: quote requests, customers, search volume, searches that found nothing, and which services are set up.
 
-PartMatch AI is a free global industrial parts search engine for maintenance engineers, procurement managers, and repair shops worldwide.
+| | Visitor | Free | Pro | Business |
+|---|---|---|---|---|
+| Price per month | | $0 | $29 | $99 |
+| Searches | 5 a day | 30 a month | 500 a month | 2,500 a month |
+| Photo identifications per month | | 3 | 50 | 250 |
+| Parts lists | | 1 | 50 | 500 |
+| Lines per list | | 5 | 50 | 200 |
+| Saved parts | | 10 | 200 | 2,000 |
+| Weekly price watches | | | 25 | 200 |
+| CSV export | | | Yes | Yes |
 
-Search once → get real results from 8 countries + eBay, with currency conversion, import duty, and total landed cost calculated inline on every card.
+Limits are set in [`server/plans.js`](server/plans.js). The amounts charged are set in Stripe.
 
----
+## Run it locally
 
-## Features
+You need Node 24 (22 also works).
 
-### 🌍 8-Market + eBay Parallel Search
-Searches USA, India, China, UK, Germany, UAE, Australia, and Japan simultaneously via Google Shopping (Serper API), **plus** eBay Browse API — all in one query, deduplicated by URL.
-
-### 🧠 OEM Part Number Detection
-Detects 30+ industrial OEM brands (Atlas Copco, SKF, JCB, Donaldson, Parker, Bosch Rexroth, Caterpillar, Komatsu, Cummins, and more). Automatically searches for aftermarket alternatives and shows savings vs OEM reference price.
-
-### 💰 Inline Landed Cost on Every Card
-Every product card shows:
-- Seller's original price in seller's currency
-- USD equivalent for non-USD markets
-- Your local currency conversion (live rates)
-- Estimated air shipping
-- Import duty by category (with China +20% surcharge for US buyers)
-- Customs clearance fee
-- Local tax / VAT / GST by country
-- **Total landed cost to your door**
-
-### 📈 Live Exchange Rates
-Fetches real rates from ExchangeRate API every 24 hours. Cached in localStorage with hardcoded fallback. 23 currencies supported.
-
-### 📋 Tax Rates from GitHub
-Import duties, local taxes, and shipping rates live in `tax-rates.json` in this repo. App fetches it every 24 hours. To update rates for all users — edit the JSON, commit, push. No code deploy needed.
-
-### 📊 Top-10 Sidebar
-Two-column layout with sticky sidebar showing:
-- **Top 10 Global** — cheapest 10 results by USD price across all markets, ranked gold/silver/bronze
-- **Top 10 Local** — cheapest 10 from your detected country
-
-Each sidebar item links directly to the product page.
-
-### 📍 IP-Based Country Detection
-Detects your country via ipapi.co. Prioritises local market results and calculates delivery estimates in your local context.
-
-### 🛒 eBay Marketplace Account Deletion Endpoint
-Implements the eBay Marketplace Account Deletion notification protocol:
-- `GET /api/ebay-notify?challenge_code=X` — returns SHA-256 hash for ownership verification
-- `POST /api/ebay-notify` — acknowledges deletion notices (no-op; no user data stored server-side)
-
-### 🔐 Privacy First
-No server-side database. All user state (search history, auth, tokens, FX cache, tax cache) stored in browser localStorage only.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Frontend | Pure HTML / CSS / JavaScript — no framework, no build step |
-| Search | Google Shopping via [Serper.dev](https://serper.dev) |
-| Marketplace | eBay Browse API (OAuth client credentials flow) |
-| Currency | [ExchangeRate API](https://exchangerate-api.com) — live, 24h cached |
-| Tax / Duty | GitHub raw JSON (`tax-rates.json`) — 24h cached |
-| Geolocation | [ipapi.co](https://ipapi.co) |
-| API endpoint | Vercel Serverless Functions (`api/ebay-notify.js`) |
-| Deployment | [Vercel](https://vercel.com) |
-| Storage | Browser localStorage only |
-
----
-
-## How to Use
-
-1. Go to **[partmatch-ai.vercel.app](https://partmatch-ai.vercel.app)**
-2. Search for any industrial part:
-   - `hydraulic piston seal 80mm NBR`
-   - `SKF 6205-2RS bearing`
-   - `Atlas Copco 57788856` — triggers OEM + aftermarket mode
-   - `Donaldson P553000` — shows filter alternatives with savings
-   - `M8 hex bolt grade 8.8`
-3. See results from 8 markets + eBay with full landed cost breakdown
-4. Use market filter tabs to focus on one country
-5. Check the Top-10 sidebar for the globally cheapest options
-
----
-
-## Files
-
-```
-partmatch-ai/
-├── index.html        — entire app (HTML + CSS + JS, ~1600 lines)
-├── admin.html        — admin dashboard (password protected)
-├── test.html         — automated test suite (18 tests)
-├── tax-rates.json    — import duties, VAT rates, shipping estimates
-├── api/
-│   └── ebay-notify.js — eBay account deletion notification handler
-└── vercel.json       — Vercel build + routing config
+```bash
+npm install
+npm run dev
 ```
 
----
+Open http://localhost:3000. Without any settings it uses a local database in `.data/` and made-up sample offers. For live offers, copy `.env.example` to `.env` and add your keys.
 
-## Test Suite
+To put it online, follow [LAUNCH.md](LAUNCH.md).
 
-Run all 36 tests at **[partmatch-ai.vercel.app/test.html](https://partmatch-ai.vercel.app/test.html)**
+## How the landed cost is worked out
 
-| Category | Tests |
-|----------|-------|
-| API Connectivity | Serper, ExchangeRate, eBay OAuth, eBay Search, GitHub tax JSON, ebay-notify endpoint |
-| Search Accuracy | 7 industrial query types incl. OEM part numbers + food-processing pump |
-| Currency Math | USD↔INR, CNY, GBP, EUR; all currencies present |
-| Landed Cost | CN→US (+20% China surcharge), IN→US, same-country, savings calc, INR→USD |
-| Scope Filter | 4 allowed (pillow block, food pump, machine bedding, dispenser valve) + 4 blocked |
-| Edge Cases | Invalid key, special chars, India market, app live, test.html live |
+| Line | Source |
+|---|---|
+| Listed price | The listing, times the quantity, at the day's exchange rate |
+| Shipping | The listing if it says, otherwise an estimate for one small parcel |
+| Import duty | The buyer's country, the part category and the country it ships from. US orders also get the additional duties by origin |
+| Customs clearance | A flat estimate for international orders |
+| Local tax | VAT, GST or sales tax, unless the price already includes it |
 
-**Last run: 36/36 PASS (100%)**
+What it does not know:
 
----
+- **The exact duty.** Customs goes by HS code and by where the goods were made. The app goes by category and by where they ship from.
+- **Weight and size.** The shipping estimate stays the same for 1 or 100 units, so heavy orders cost more than shown.
+- **Duty-free limits, anti-dumping duties, and US Section 232 duties** on steel and aluminium.
+- **Local sales tax.** The US uses one average rate for every state.
 
-## Updating Tax Rates
+### Updating the rates
 
-Edit `tax-rates.json` and push to `main`. All users get updated rates within 24 hours (or immediately on page reload with cleared cache).
+Edit [`tax-rates.json`](tax-rates.json), run `npm test`, then commit and deploy. `_updated` says when the file was last reviewed. If you change a US hydraulic rate, the worked example on the home page changes too, and a test will tell you.
 
-Fields:
-- `import_duties` — by country code, by part category. Add `_china_extra` for US CN-origin surcharge.
-- `local_tax` — VAT / GST / Sales Tax by country
-- `shipping_air_usd` — estimated air freight in USD by seller country → buyer country
+## Tests
 
----
+```bash
+npm test
+```
+
+The tests need no keys, no network and no database server. To run a file through the production Postgres driver, give it an **empty test database, because the tests delete everything in it**:
+
+```bash
+TEST_DATABASE_URL=postgres://localhost/partmatch_test node --test test/search.test.js
+```
+
+## Where things are
+
+```
+public/            The site: plain HTML, CSS and JavaScript, with no build step
+  js/views/        One file per page
+server/            The API
+  search/          Search, part numbers, currencies and landed cost
+  config.js        Every setting, read from the environment
+  plans.js         What each plan includes
+  schema.js        Database tables, created and updated automatically
+api/index.js       Entry point on Vercel
+scripts/dev.js     Local server
+tax-rates.json     Duty, tax and shipping estimates
+vercel.json        Routes, security headers and the daily job
+```
+
+It runs on Vercel with a Postgres database. The only libraries are `pg`, `stripe` and `@anthropic-ai/sdk`.
 
 ## For Suppliers
 
 Want your company listed in PartMatch AI?
 
 📧 alluvenkat11@gmail.com
-
----
 
 ## Built By
 
@@ -157,8 +113,8 @@ With 2+ years sourcing hydraulic and pneumatic parts globally across India, Euro
 🌐 [cadgenie.netlify.app](https://cadgenie.netlify.app)
 ⚙️ [partmatch-ai.vercel.app](https://partmatch-ai.vercel.app)
 
----
-
 ## License
 
 MIT — Free to use, share, and contribute.
+
+The IBM Plex fonts in `public/fonts` have their own licence, included in that folder.
