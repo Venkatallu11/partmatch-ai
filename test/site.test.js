@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { landedCost } from '../server/search/landed.js';
+import { landedCost } from '../public/js/shared/landed.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const read = (file) => readFileSync(PUBLIC + file, 'utf8');
@@ -29,6 +29,11 @@ test('the worked example on the home page is what the engine calculates', () => 
   ]);
 });
 
+test('every page knows whether it belongs to the showcase before it is drawn', () => {
+  assert.match(read('js/boot.js'), /^const SHOWCASE = (true|false);$/m);
+  for (const page of pages) assert.match(read(page), /<script src="\/js\/boot\.js"><\/script>[\s\S]*<body>/, page);
+});
+
 test('nothing in the site needs a looser content security policy', () => {
   for (const file of [...pages, ...scripts]) {
     const text = read(file);
@@ -38,7 +43,7 @@ test('nothing in the site needs a looser content security policy', () => {
 });
 
 test('every link, file and import exists', () => {
-  const appPages = ['/', '/search', '/lists', '/identify', '/saved', '/quotes', '/pricing', '/account'];
+  const appPages = ['/', '/search', '/lists', '/identify', '/saved', '/quotes', '/pricing', '/account', '/admin'];
   for (const page of pages) {
     for (const [, address] of read(page).matchAll(/(?:href|src)="(\/[^"?#]*)/g)) {
       const found = appPages.includes(address) || existsSync(PUBLIC + address) || existsSync(`${PUBLIC}${address}.html`);

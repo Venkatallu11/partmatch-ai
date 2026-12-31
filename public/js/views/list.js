@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { countryName, date, local, number, percent, plural } from '../format.js';
 import { html, paint } from '../html.js';
-import { matchTag, searchPath, visitLink } from '../offers.js';
+import { matchTag, picture, searchPath, visitLink } from '../offers.js';
 import { go, setTitle, showError } from '../router.js';
 import { refreshMe, state } from '../state.js';
 import { confirmAction, whileBusy } from '../ui.js';
@@ -113,7 +113,7 @@ function summary({ lines }, pricing) {
       <div><p class="figure-label">Best match on every line</p><p class="figure">${local(bestMatches, currency)}</p></div>
       <div><p class="figure-label">Cheapest offer on every line</p><p class="figure">${local(cheapest, currency)}</p></div>
       ${bestMatches - cheapest > 0.005 &&
-      html`<div><p class="figure-label">Difference</p><p class="figure">${local(bestMatches - cheapest, currency)} (${percent(1 - cheapest / bestMatches)})</p></div>`}
+      html`<div class="is-saving"><p class="figure-label">Difference</p><p class="figure">${local(bestMatches - cheapest, currency)} <small>${percent(1 - cheapest / bestMatches)} less</small></p></div>`}
     </div>
     ${missing > 0 && html`<p class="soft small">${plural(missing, 'line')} without an offer ${missing === 1 ? 'is' : 'are'} not in these totals.</p>`}`;
 }
@@ -129,6 +129,7 @@ function lineRow({ part, description, query, quantity, result }, country, pricin
           <div class="space-top-s">${visitLink(offer, { quiet: true, small: true })}</div>`
       : empty
   }</td>`;
-  return html`<tr><td class="part"><a href="${searchPath({ query, quantity, country })}">${part}</a>${description && html`<br><span class="soft small">${description}</span>`}</td>
-    <td class="right num" data-label="Quantity">${number(quantity)}</td>${cell('Best match', result?.best)}${cell('Alternative', result?.alternative)}</tr>`;
+  return html`<tr><td class="part"><div>${picture(result?.best?.image ?? result?.alternative?.image, 'picture-small')}
+      <span><a href="${searchPath({ query, quantity, country })}">${part}</a>${description && html`<br><span class="soft small">${description}</span>`}</span></div></td>
+    <td class="right num" data-label="Qty">${number(quantity)}</td>${cell('Best match', result?.best)}${cell('Alternative', result?.alternative)}</tr>`;
 }

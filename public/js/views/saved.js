@@ -1,8 +1,8 @@
 import { api } from '../api.js';
-import { sparkline } from '../chart.js';
+import { priceLine } from '../chart.js';
 import { countryName, date, local, number, percent, plural } from '../format.js';
 import { html, paint } from '../html.js';
-import { matchTag, searchPath } from '../offers.js';
+import { matchTag, picture, searchPath } from '../offers.js';
 import { setTitle } from '../router.js';
 import { refreshMe, state } from '../state.js';
 import { toast, whileBusy } from '../ui.js';
@@ -81,15 +81,16 @@ function savedPart({ id, query, country, currency, watch, lastCheckedAt, offer, 
   const prices = history.map(({ usd }) => usd);
   const [first, latest] = [prices[0], prices.at(-1)];
   const change = history.length > 1 ? latest / first - 1 : 0;
-  const trend = Math.abs(change) < 0.005 ? 'No change' : `${change < 0 ? 'Down' : 'Up'} ${percent(Math.abs(change))}`;
+  const trend = Math.abs(change) < 0.005 ? 'No change' : html`<strong class="${change < 0 && 'is-down'}">${change < 0 ? 'Down' : 'Up'} ${percent(Math.abs(change))}</strong>`;
   return html`<li class="saved" data-id="${id}">
+    ${picture(offer?.image)}
     <div>
-      <h3><a href="${searchPath({ query, country })}">${query}</a></h3>
-      <p class="soft small">${offer ? html`${matchTag(offer.match)} ${offer.seller}, ships from ${countryName(offer.shipsFrom)}` : 'No offers found yet'}</p>
+      <div class="row"><h3><a href="${searchPath({ query, country })}">${query}</a></h3>${offer && matchTag(offer.match)}</div>
+      <p class="soft small">${offer ? `${offer.seller}, ships from ${countryName(offer.shipsFrom)}` : 'No offers found yet'}</p>
       <p class="soft small">One unit, delivery to ${countryName(country)}. Checked ${date(lastCheckedAt)}.</p>
     </div>
     <div>${latest !== undefined && html`<p class="figure">${local(latest, currency)}</p>${history.length > 1 && html`<p class="soft small">${trend} since ${date(history[0].at)}</p>`}`}</div>
-    <div>${history.length > 1 && sparkline(prices, `Landed cost went from ${local(first, currency)} to ${local(latest, currency)}`)}</div>
+    <div class="saved-line">${history.length > 1 && priceLine(history, currency)}</div>
     <div class="stack">
       <label class="switch"><input type="checkbox" role="switch" name="watch" ${watch && html`checked`}><span>Price watch</span></label>
       <div class="row"><button type="button" class="btn btn-quiet btn-small" data-check>Check now</button><button type="button" class="link small" data-remove>Remove</button></div>

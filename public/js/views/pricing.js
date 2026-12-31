@@ -1,7 +1,7 @@
-import { api } from '../api.js';
+import { api, inShowcase } from '../api.js';
 import { money, number } from '../format.js';
 import { html, paint } from '../html.js';
-import { setTitle } from '../router.js';
+import { go, setTitle } from '../router.js';
 import { state } from '../state.js';
 import { whileBusy } from '../ui.js';
 
@@ -12,6 +12,7 @@ export async function show({ root }) {
     root,
     html`<div class="stack"><h1>Plans and pricing</h1>
       <p class="lede">Start free. Upgrade when you price whole lists, want price alerts, or search every day.</p>
+      ${inShowcase() && html`<p class="notice">In the showcase you can switch plans freely. No payment is taken.</p>`}
       ${!onSale && html`<p class="notice notice-amber">Paid plans are not on sale yet.${state.config.contactEmail && html` To hear when they are, write to <a href="mailto:${state.config.contactEmail}">${state.config.contactEmail}</a>.`}</p>`}
       </div>
       <div class="plans">${plans.map((plan) => planCard(plan, onSale))}</div>
@@ -28,7 +29,9 @@ export async function show({ root }) {
       const { url } = target.dataset.buy
         ? await api('/billing/checkout', { method: 'POST', body: { plan: target.dataset.buy } })
         : await api('/billing/portal', { method: 'POST' });
-      location.assign(url);
+      // The payment page is on another site. In the showcase it is skipped.
+      if (url.startsWith('/')) await go(url);
+      else location.assign(url);
     });
   });
 }
@@ -58,10 +61,11 @@ function planCard(plan, onSale) {
 function planButton({ id, name }, current, onSale) {
   const paid = id !== 'free';
   const { user } = state;
-  if (current && user.subscription) return html`<button type="button" class="btn btn-quiet" data-portal>Manage plan</button>`;
+  const showcase = inShowcase(); // has no billing page to send people to
+  if (current && user.subscription && !showcase) return html`<button type="button" class="btn btn-quiet" data-portal>Manage plan</button>`;
   if (current) return html`<span class="btn" aria-disabled="true">Your plan</span>`;
   if (!user) return html`<a class="btn ${!paid && 'btn-quiet'}" href="/signup${paid && '?next=/pricing'}">${paid ? `Choose ${name}` : 'Create a free account'}</a>`;
-  if (!paid) return user.subscription ? html`<button type="button" class="btn btn-quiet" data-portal>Cancel in billing</button>` : '';
+  if (!paid && !showcase) return user.subscription ? html`<button type="button" class="btn btn-quiet" data-portal>Cancel in billing</button>` : '';
   if (!onSale) return html`<span class="btn" aria-disabled="true">Not on sale yet</span>`;
-  return html`<button type="button" class="btn" data-buy="${id}">${user.subscription ? `Switch to ${name}` : `Choose ${name}`}</button>`;
+  return html`<button type="button" class="btn ${!paid && 'btn-quiet'}" data-buy="${id}">${user.subscription ? `Switch to ${name}` : `Choose ${name}`}</button>`;
 }

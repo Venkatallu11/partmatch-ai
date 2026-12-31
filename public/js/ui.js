@@ -128,6 +128,15 @@ export function confirmAction({ title, text, action }) {
   });
 }
 
+/** Explains something in a small window with one button. */
+export function tell({ title, text }) {
+  const dialog = document.createElement('dialog');
+  paint(dialog, html`<form method="dialog" class="stack"><h2>${title}</h2><p class="soft">${text}</p><button class="btn">OK</button></form>`);
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.showModal();
+}
+
 /** A bar for something used against a limit. The numbers belong in text beside it. */
 export function meter(used, limit) {
   const share = limit ? Math.min(used / limit, 1) : 1;

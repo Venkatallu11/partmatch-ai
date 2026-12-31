@@ -25,6 +25,7 @@ export function forget(key) {
 
 /** Short lists kept in this browser only: recent searches and opened offers. */
 export const HISTORY = { searches: 'pm-recent', offers: 'pm-opened' };
+export const forgetHistory = () => Object.values(HISTORY).forEach(forget);
 export function recallList(key) {
   try {
     const list = JSON.parse(recall(key));

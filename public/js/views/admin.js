@@ -1,20 +1,25 @@
-import { api } from '../api.js';
-import { columnChart } from '../chart.js';
-import { countryName, date, dateTime, number, plural } from '../format.js';
+import { api, inShowcase } from '../api.js';
+import { columnChart, shareBar } from '../chart.js';
+import { countryName, date, dateTime, dayAndMonth, number, plural } from '../format.js';
 import { html, paint } from '../html.js';
 import { setTitle } from '../router.js';
 import { meter, onSubmit, toast } from '../ui.js';
 
-const TABS = { requests: 'Quote requests', overview: 'Overview', customers: 'Customers', setup: 'Setup' };
+// The showcase has nothing to set up, and opens on the figures.
+const TABS = inShowcase()
+  ? { overview: 'Overview', requests: 'Quote requests', customers: 'Customers' }
+  : { requests: 'Quote requests', overview: 'Overview', customers: 'Customers', setup: 'Setup' };
+const NAME = inShowcase() ? "Owner's view" : 'Admin';
 const STATUS = { new: 'New', contacted: 'Contacted', quoted: 'Quoted', won: 'Won', lost: 'Lost' };
 
 export async function show({ root, query }) {
-  const tab = Object.hasOwn(TABS, query.get('tab')) ? query.get('tab') : 'requests';
-  setTitle(`Admin: ${TABS[tab]}`);
+  const tab = Object.hasOwn(TABS, query.get('tab')) ? query.get('tab') : Object.keys(TABS)[0];
+  setTitle(`${NAME}: ${TABS[tab]}`);
   const draw = await PANELS[tab]();
   paint(
     root,
-    html`<h1>Admin</h1><nav class="tabs" aria-label="Admin">${Object.entries(TABS).map(
+    html`<h1>${NAME}</h1>${inShowcase() && html`<p class="lede space-top-s">What the person running the site sees. People and figures are made up; requests you send yourself appear here too.</p>`}
+    <nav class="tabs" aria-label="${NAME}">${Object.entries(TABS).map(
       ([id, label]) => html`<a href="/admin?tab=${id}" ${id === tab && html`aria-current="page"`}>${label}</a>`,
     )}</nav><div data-panel></div>`,
   );
@@ -22,9 +27,9 @@ export async function show({ root, query }) {
 }
 
 const none = (text) => html`<p class="soft">${text}</p>`;
-const table = (headings, rows) => html`<div class="table-scroll"><table>
+const table = (headings, rows, style) => html`<div class="table-scroll"><table class="${style}">
   <thead><tr>${headings.map(([label, right]) => html`<th scope="col" class="${right && 'right'}">${label}</th>`)}</tr></thead>
-  <tbody>${rows.map((row) => html`<tr>${row.map((cell, index) => html`<td class="${headings[index][1] && 'right num'}">${cell}</td>`)}</tr>`)}</tbody></table></div>`;
+  <tbody>${rows.map((row) => html`<tr>${row.map((cell, index) => html`<td class="${headings[index][1] && 'right num'}" data-label="${headings[index][0]}">${cell}</td>`)}</tr>`)}</tbody></table></div>`;
 
 const PANELS = {
   async requests() {
@@ -61,7 +66,9 @@ const PANELS = {
   async overview() {
     const { totals, days, topSearches, noResults, markets, spending } = await api('/admin/overview');
     const tile = (label, value, note) => html`<div class="tile"><p class="figure-label">${label}</p><p class="figure">${number(value)}</p><p class="soft small">${note}</p></div>`;
-    const searchTable = (rows, empty) => (rows.length ? table([['Search'], ['Times', true]], rows.map(({ query, count }) => [query, number(count)])) : none(empty));
+    const searchTable = (rows, empty) =>
+      rows.length ? table([['Search'], ['Times', true]], rows.map(({ query, count }) => [html`${query}${shareBar(count / rows[0].count)}`, number(count)])) : none(empty);
+    const mostOffers = Math.max(...markets.map(({ offers }) => offers));
     return (panel) => {
       paint(
         panel,
@@ -74,18 +81,19 @@ const PANELS = {
           </div>
           <section class="panel"><h2>Searches per day</h2><div class="chart" data-chart></div>
             <details class="space-top"><summary>Show as a table</summary>${table([['Day'], ['Searches', true]], days.toReversed().map(({ day, searches }) => [date(`${day}T12:00`), number(searches)]))}</details></section>
-          <section class="panel usage"><h2>API calls today</h2><p><span class="soft">A search takes about ten, and a photo identification counts as 30. Free use pauses at the limit, and paying customers can go to three times as many.</span><span class="num">${number(spending.callsToday)} of ${number(spending.dailyLimit)}</span></p>${meter(spending.callsToday, spending.dailyLimit)}</section>
+          <section class="panel usage"><h2>API calls today</h2><p class="num">${number(spending.callsToday)} of ${number(spending.dailyLimit)}</p>${meter(spending.callsToday, spending.dailyLimit)}
+            <p class="soft small space-top-s">A search takes about ten, and a photo identification counts as 30. Free use pauses at the limit, and paying customers can go to three times as many.</p></section>
           <div class="columns-2">
             <section class="panel"><h2>Most searched</h2>${searchTable(topSearches, 'No searches yet.')}</section>
             <section class="panel"><h2>Searches without offers</h2><p class="soft small">People wanted these and found nothing.</p>${searchTable(noResults, 'None so far.')}</section>
           </div>
           <section class="panel"><h2>Where offers come from</h2>${
             markets.length
-              ? table([['Source'], ['Searches', true], ['Offers', true], ['Failed searches', true]], markets.map(({ market, searches, offers, failures }) => [market === 'EBAY' ? 'eBay' : countryName(market), number(searches), number(offers), number(failures)]))
+              ? table([['Source'], ['Searches', true], ['Offers', true], ['Failed', true]], markets.map(({ market, searches, offers, failures }) => [html`${market === 'EBAY' ? 'eBay' : countryName(market)}${shareBar(offers / mostOffers)}`, number(searches), number(offers), number(failures)]))
               : none('No live searches yet.')
           }</section></div>`,
       );
-      const label = (day) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      const label = (day) => dayAndMonth(`${day}T12:00`);
       columnChart(
         panel.querySelector('[data-chart]'),
         days.map(({ day, searches }) => ({ label: label(day), value: searches, text: `${label(day)}: ${plural(searches, 'search', 'searches')}` })),
@@ -108,6 +116,7 @@ const PANELS = {
             number(user.searches),
             date(user.createdAt),
           ]),
+          'table-stack customers',
         )}</section>`,
       );
   },

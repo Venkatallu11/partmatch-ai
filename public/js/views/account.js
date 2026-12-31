@@ -1,4 +1,4 @@
-import { api } from '../api.js';
+import { api, inShowcase } from '../api.js';
 import { date, number, plural } from '../format.js';
 import { html, paint } from '../html.js';
 import { go, setTitle } from '../router.js';
@@ -12,12 +12,13 @@ export async function show({ root, query }) {
     await api('/billing/confirm', { method: 'POST', body: { sessionId: query.get('checkout') } });
     await refreshMe();
     history.replaceState(null, '', '/account');
-    welcome = state.user.subscription
-      ? html`<p class="notice notice-teal" role="status">Thank you. You are on the ${state.user.limits.name} plan now.</p>`
+    welcome = state.user.subscription || inShowcase()
+      ? html`<p class="notice notice-teal" role="status">${inShowcase() ? 'Done, without a payment.' : 'Thank you.'} You are on the ${state.user.limits.name} plan now.</p>`
       : html`<p class="notice notice-amber" role="status">Your payment is still being processed. Your plan starts as soon as it clears.</p>`;
   }
 
   const { user, searches, config } = state;
+  const showcase = inShowcase();
   paint(
     root,
     html`<div class="narrow stack-lg"><h1>Account</h1>${welcome}
@@ -29,15 +30,15 @@ export async function show({ root, query }) {
         <p class="soft">${user.email}</p>
         <div class="fields-2 space-top">${field({ label: 'Name', name: 'name', value: user.name, autocomplete: 'name', maxlength: 100 })}
           ${field({ label: 'Company', name: 'company', value: user.company, autocomplete: 'organization', maxlength: 120, optional: true })}</div>${formEnd('Save profile')}</form></section>
-      <section class="panel"><h2>Password</h2><form data-password>
+      ${!showcase && html`<section class="panel"><h2>Password</h2><form data-password>
         ${field({ label: 'Current password', name: 'currentPassword', type: 'password', autocomplete: 'current-password', maxlength: 200 })}
         ${field({ label: 'New password', name: 'password', type: 'password', autocomplete: 'new-password', minlength: 10, maxlength: 200, hint: 'At least 10 characters. This signs you out everywhere else.' })}
-        ${formEnd('Change password')}</form></section>
-      <section class="panel"><h2>Your data</h2><div class="stack"><p class="soft">Download everything we store about you, or delete it.</p>
-        <p><a class="btn btn-quiet" href="/api/account/export" download>Download my data</a></p>
-        <details><summary>Delete my account</summary><form class="space-top" data-delete>
+        ${formEnd('Change password')}</form></section>`}
+      <section class="panel"><h2>Your data</h2><div class="stack"><p class="soft">${showcase ? 'This sample account and everything you add are kept in this browser only.' : 'Download everything we store about you, or delete it.'}</p>
+        <p class="row"><a class="btn btn-quiet" href="/api/account/export" download>Download my data</a>${showcase && html`<button type="button" class="btn btn-quiet" data-start-over>Start over</button>`}</p>
+        ${!showcase && html`<details><summary>Delete my account</summary><form class="space-top" data-delete>
           ${field({ label: 'Current password', name: 'currentPassword', type: 'password', autocomplete: 'current-password', maxlength: 200 })}
-          <p class="form-error" role="alert" hidden></p><div class="space-top"><button class="btn btn-danger">Delete account</button></div></form></details></div></section>
+          <p class="form-error" role="alert" hidden></p><div class="space-top"><button class="btn btn-danger">Delete account</button></div></form></details>`}</div></section>
     </div>`,
   );
 
@@ -49,6 +50,7 @@ export async function show({ root, query }) {
     await refreshMe();
     toast('Profile saved.');
   });
+  if (showcase) return;
   onSubmit(root.querySelector('[data-password]'), async (values) => {
     await api('/password', { method: 'POST', body: values });
     root.querySelector('[data-password]').reset();
@@ -69,7 +71,7 @@ export async function show({ root, query }) {
 }
 
 function plan({ plan: id, subscription, admin }) {
-  if (admin) return html`<p class="soft">Administrators have Business limits at no charge.</p>`;
+  if (admin && !subscription && !inShowcase()) return html`<p class="soft">Administrators have Business limits at no charge.</p>`;
   if (!subscription) return html`<p><a class="btn ${id !== 'free' && 'btn-quiet'}" href="/pricing">See plans</a></p>`;
   const until = subscription.renewsAt && date(subscription.renewsAt);
   return html`${subscription.status === 'past_due' && html`<p class="notice notice-red">Your last payment did not go through. Update your card to keep your plan.</p>`}

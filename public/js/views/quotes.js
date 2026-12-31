@@ -1,4 +1,4 @@
-import { api } from '../api.js';
+import { api, inShowcase } from '../api.js';
 import { date, plural } from '../format.js';
 import { html, paint } from '../html.js';
 import { setTitle } from '../router.js';
@@ -62,11 +62,16 @@ const form = ({ list, country, part, quantity }) => html`<form>
   ${formEnd('Send request')}
 </form>`;
 
-const sent = (ref, email) => html`<div class="stack"><h2 tabindex="-1">Request sent</h2>
+const sent = (ref, email) =>
+  inShowcase()
+    ? html`<div class="stack"><h2 tabindex="-1">Request received</h2>
+  <p>The reference is <strong class="pn">${ref}</strong>. Nothing left your browser: in the live product the owner gets an email now, and replies to ${email}.</p>
+  <div class="row"><a class="btn" href="/admin?tab=requests">See it in the owner's view</a><a class="btn btn-quiet" href="/quotes">Back to your requests</a></div></div>`
+    : html`<div class="stack"><h2 tabindex="-1">Request sent</h2>
   <p>Your reference is <strong class="pn">${ref}</strong>. We will reply to ${email}.</p>
   <div class="row"><a class="btn" href="/search">Search parts</a>${state.user && html`<a class="btn btn-quiet" href="/quotes">See your requests</a>`}</div></div>`;
 
-const ownRequests = (requests) => html`<section class="panel"><h2>Your requests</h2><table class="table-stack">
+const ownRequests = (requests) => html`<section class="panel"><h2>Your requests</h2><table class="table-stack requests">
   <thead><tr><th scope="col">Reference</th><th scope="col">Part</th><th scope="col">Sent</th><th scope="col">Status</th></tr></thead>
-  <tbody>${requests.map(({ ref, part, status, createdAt }) => html`<tr><td class="pn">${ref}</td><td>${part}</td><td>${date(createdAt)}</td><td><span class="tag tag-${status}">${STATUS[status]}</span></td></tr>`)}</tbody>
+  <tbody>${requests.map(({ ref, part, status, createdAt }) => html`<tr><td class="pn">${ref}</td><td>${part}</td><td class="nowrap">${date(createdAt)}</td><td><span class="tag tag-${status}">${STATUS[status]}</span></td></tr>`)}</tbody>
 </table></section>`;

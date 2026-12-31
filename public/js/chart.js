@@ -1,24 +1,32 @@
 // Small charts drawn as SVG. Every one has its numbers in text or a table nearby.
+import { date, local } from './format.js';
 import { html, paint } from './html.js';
 
-/** The shape of a price over time, with today's price marked. */
-export function sparkline(values, label) {
-  const [width, height, inset] = [150, 44, 6];
-  const low = Math.min(...values);
-  const range = Math.max(...values) - low;
-  const x = (index) => inset + (index / Math.max(values.length - 1, 1)) * (width - 2 * inset);
-  const y = (value) => (range ? height - inset - ((value - low) / range) * (height - 2 * inset) : height / 2);
-  const points = values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`);
-  const [endX, endY] = points.at(-1).split(',');
-  return html`<svg class="spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
-    <polyline points="${points.join(' ')}"/><circle cx="${endX}" cy="${endY}" r="5"/></svg>`;
+/** The shape of a price over time, with today's price marked. Each week tells its price on hover. */
+export function priceLine(history, currency, { width = 210, height = 60 } = {}) {
+  const inset = 7;
+  const prices = history.map(({ usd }) => usd);
+  const low = Math.min(...prices);
+  // Small wobbles should look small, so the range is never less than a tenth of the price.
+  const range = Math.max(Math.max(...prices) - low, low / 10);
+  const step = (width - 2 * inset) / Math.max(prices.length - 1, 1);
+  const x = (index) => (inset + index * step).toFixed(1);
+  const y = (usd) => (height - inset - ((usd - low) / range) * (height - 2 * inset)).toFixed(1);
+  const line = prices.map((usd, index) => `${x(index)},${y(usd)}`).join(' ');
+  const last = prices.length - 1;
+  return html`<svg class="spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="Landed cost went from ${local(prices[0], currency)} to ${local(prices[last], currency)}">
+    <polygon points="${x(0)},${height} ${line} ${x(last)},${height}"/><polyline points="${line}"/><circle cx="${x(last)}" cy="${y(prices[last])}" r="5"/>
+    ${history.map(({ at, usd }, index) => html`<rect x="${x(index - 0.5)}" width="${step.toFixed(1)}" height="${height}"><title>${date(at)}: ${local(usd, currency)}</title></rect>`)}</svg>`;
 }
 
-/** Rounds an axis up to 1, 2 or 5 times a power of ten. */
+/** A bar under a table's row, to compare rows at a glance. */
+export const shareBar = (share) => html`<svg class="share" height="4" aria-hidden="true"><rect width="${share * 100}%" height="4" rx="2"/></svg>`;
+
+/** Rounds an axis up to a number that is easy to read, and whose half is whole. */
 function axisTop(highest) {
   if (highest <= 4) return 4;
   const power = 10 ** Math.floor(Math.log10(highest));
-  return [1, 2, 4, 5, 10].map((step) => step * power).find((top) => top >= highest);
+  return [1, 1.2, 1.6, 2, 3, 4, 6, 8, 10].map((step) => Math.round(step * power)).find((top) => top >= highest && top % 2 === 0);
 }
 
 /**

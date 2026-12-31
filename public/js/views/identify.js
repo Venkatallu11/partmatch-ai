@@ -1,4 +1,4 @@
-import { api } from '../api.js';
+import { api, inShowcase } from '../api.js';
 import { number, plural } from '../format.js';
 import { html, paint } from '../html.js';
 import { shrinkPhoto, toBase64 } from '../image.js';
@@ -12,8 +12,9 @@ const CONFIDENCE = {
   low: 'This is a best guess. Check it carefully before you order.',
 };
 
-export async function show({ root }) {
+export async function show({ root, query }) {
   setTitle('Identify a part');
+  if (inShowcase()) return (await import('../showcase/photos.js')).show({ root, query });
   const { features } = state.config;
   if (!features.identify) {
     paint(
@@ -106,7 +107,7 @@ function wire(root) {
   });
 }
 
-function answer({ isPart, partType, brand, partNumber, specifications, searchQuery, confidence, advice }) {
+export function answer({ isPart, partType, brand, partNumber, specifications, searchQuery, confidence, advice }) {
   if (!isPart) {
     return html`<div class="notice notice-amber">That does not look like a machine part. Try a closer photo of the part, its label or its markings.</div>`;
   }

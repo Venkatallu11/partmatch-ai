@@ -6,6 +6,11 @@ import { go, setTitle } from '../router.js';
 import { state } from '../state.js';
 import { countryOptions, field, onSubmit, toast } from '../ui.js';
 
+const EXAMPLE = {
+  name: 'Pump house overhaul',
+  parts: ['SKF 6205-2RS x 4', '2 x Donaldson P553000', 'JCB 332/Y8994 seal kit', 'Siemens 3RT2026-1BB40, 2', 'V-belt SPB 2360 x 3', 'Hex bolt M16x60 10.9 qty 40'].join('\n'),
+};
+
 const PROMISE = 'Paste a list and see the best match and the cheapest alternative for every line, delivered to you.';
 
 export async function show({ root }) {
@@ -41,9 +46,10 @@ const newListForm = () => html`<form>
     <label class="field"><span>Deliver to</span><select class="input" name="country">${countryOptions()}</select></label>
   </div>
   <label class="field"><span>Parts</span>
-    <textarea class="input parts-input" name="parts" spellcheck="false" placeholder="SKF 6205-2RS x 4&#10;2 x Donaldson P553000&#10;JCB 332/C4803 seal kit"></textarea>
+    <textarea class="input parts-input" name="parts" spellcheck="false" placeholder="SKF 6205-2RS x 4&#10;2 x Donaldson P553000&#10;JCB 332/Y8994 seal kit"></textarea>
     <span class="hint">One part per line, or rows copied from Excel. Quantities are read from the line or from a quantity column.</span></label>
-  <label class="field"><span>Or open a file</span><input class="input" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+  <p class="space-top-s"><button type="button" class="link" data-example-list>Fill in an example</button></p>
+  <label class="field space-top"><span>Or open a file</span><input class="input" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
     <span class="hint">CSV or text. From Excel, use Save As and choose CSV.</span></label>
   <div class="field" data-preview hidden></div>
   <p class="form-error" role="alert" hidden></p>
@@ -72,6 +78,11 @@ function wireForm(form) {
     if (!box.hidden) paint(box, preview(parsed));
   };
   parts.addEventListener('input', update);
+  form.querySelector('[data-example-list]').addEventListener('click', () => {
+    form.elements.name.value = EXAMPLE.name;
+    parts.value = EXAMPLE.parts;
+    update();
+  });
   form.querySelector('[type=file]').addEventListener('change', async ({ target }) => {
     const [file] = target.files;
     if (!file) return;

@@ -6,8 +6,16 @@ export class ApiError extends Error {
   }
 }
 
+/** Set in boot.js. */
+export const inShowcase = () => document.documentElement.classList.contains('is-showcase');
+
 /** Calls the server. Failures always throw an ApiError with a message fit to show. */
 export async function api(path, { method = 'GET', body } = {}) {
+  if (inShowcase()) {
+    const { answer } = await import('./showcase/api.js');
+    return answer(path, { method, body });
+  }
+
   let response;
   try {
     response = await fetch(`/api${path}`, {
