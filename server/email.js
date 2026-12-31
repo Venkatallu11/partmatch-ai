@@ -10,7 +10,7 @@ const escapeHtml = (value) =>
  * failed email must not undo the work it reports on.
  */
 export async function sendEmail({ to, subject, paragraphs, rows = [], button, replyTo }) {
-  if (!config.emailReady || !to) return false;
+  if (!config.canEmail(to)) return false;
 
   const text = [
     ...paragraphs,

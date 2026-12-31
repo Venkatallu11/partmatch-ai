@@ -15,6 +15,11 @@ const REF_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const newRef = () => `PM-${Array.from({ length: 8 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join('')}`;
 
 export async function createLead(ctx) {
+  if (!config.quotesReady) {
+    throw new HttpError(503, 'not_configured', 'Quote requests are not open yet. Please check back later.', {
+      log: 'a quote request was refused, because nobody would be told: set up email and ADMIN_EMAILS',
+    });
+  }
   const body = await ctx.json(20_000);
   // People never see this field. Bots fill it in, and get a polite nothing.
   if (body.website) return ctx.respond({ ref: newRef() }, { status: 201 });

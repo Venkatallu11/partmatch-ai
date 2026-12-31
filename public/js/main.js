@@ -34,9 +34,7 @@ function drawBanners() {
     banners,
     html`${config?.features.demo &&
     html`<div class="banner"><p class="wrap">Sample data: the offers on this site are made up, to show how it works.</p></div>`}
-    ${config?.features.email &&
-    user &&
-    !user.emailVerified &&
+    ${user?.awaitsConfirmation &&
     html`<div class="banner"><div class="wrap"><span>Confirm your email address with the link we sent to ${user.email}.</span>
       <button type="button" class="link" data-resend>Send it again</button></div></div>`}`,
   );

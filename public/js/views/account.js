@@ -21,7 +21,7 @@ export async function show({ root, query }) {
   paint(
     root,
     html`<div class="narrow stack-lg"><h1>Account</h1>${welcome}
-      ${config.features.email && !user.emailVerified && html`<p class="notice notice-amber">Your email address is not confirmed yet. <button type="button" class="link" data-resend>Send the link again</button></p>`}
+      ${user.awaitsConfirmation && html`<p class="notice notice-amber">Your email address is not confirmed yet. <button type="button" class="link" data-resend>Send the link again</button></p>`}
       <section class="panel"><h2>${user.limits.name} plan</h2>${plan(user)}
         ${usage('Searches this month', searches.used, searches.limit)}
         ${config.features.identify && usage('Photo identifications this month', user.photos.used, user.photos.limit)}</section>

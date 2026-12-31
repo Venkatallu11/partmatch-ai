@@ -83,14 +83,29 @@ export const config = {
   get emailFrom() {
     return text('EMAIL_FROM');
   },
+  /** Resend's shared test address. What it sends only reaches the owner of the Resend account. */
+  get emailTestSender() {
+    return /@resend\.dev>?$/i.test(this.emailFrom);
+  },
+  /** Can customers be emailed? */
   get emailReady() {
-    return Boolean(this.resendKey && this.emailFrom);
+    return Boolean(this.resendKey && this.emailFrom) && !this.emailTestSender;
+  },
+  /** Can this address be emailed? The owner's already can with the test sender. */
+  canEmail(address) {
+    if (!address || !this.resendKey) return false;
+    const isOwner = this.adminEmails.includes(address) || address === this.leadsEmail;
+    return this.emailReady || (this.emailTestSender && isOwner);
   },
   get adminEmails() {
     return list('ADMIN_EMAILS');
   },
   get leadsEmail() {
     return text('LEADS_EMAIL') || this.adminEmails[0] || '';
+  },
+  /** Quote requests are taken once somebody gets to see them. */
+  get quotesReady() {
+    return this.demoMode || this.canEmail(this.leadsEmail);
   },
   get contactEmail() {
     return text('CONTACT_EMAIL');

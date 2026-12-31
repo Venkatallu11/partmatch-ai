@@ -120,9 +120,9 @@ const PANELS = {
         html`<div class="stack">${demo && html`<p class="notice notice-amber">Sample data is on. Remove DEMO_MODE before you go live.</p>`}
           <section class="panel">${table(
             [['Service'], ['Status'], ['Settings it needs']],
-            checks.map(({ name, ready, needs, lastError }) => [
+            checks.map(({ name, ready, needs, note, lastError }) => [
               name,
-              html`<span class="tag ${ready ? 'tag-won' : 'tag-new'}">${ready ? 'Set' : 'Missing'}</span>${lastError && html`<p class="small">Last error, ${dateTime(lastError.at)}: ${lastError.message}</p>`}`,
+              html`<span class="tag ${ready ? 'tag-won' : 'tag-new'}">${ready ? 'Set' : note ? 'Partly set' : 'Missing'}</span>${note && html`<p class="small">${note}</p>`}${lastError && html`<p class="small">Last error, ${dateTime(lastError.at)}: ${lastError.message}</p>`}`,
               html`<span class="pn small">${needs.join(', ')}</span>`,
             ]),
           )}</section>

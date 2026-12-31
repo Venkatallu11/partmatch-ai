@@ -3,7 +3,13 @@ import { beforeEach, test } from 'node:test';
 import { one } from '../server/db.js';
 import { clearData, mockNetwork, signedIn, visitor, withEnv } from './helpers.js';
 
-beforeEach(clearData);
+const OWNER = { ADMIN_EMAILS: 'owner@example.test', RESEND_API_KEY: 'r', EMAIL_FROM: 'hello@partmatch.test' };
+
+beforeEach(async () => {
+  await clearData();
+  withEnv(OWNER);
+  mockNetwork([['https://api.resend.com', () => ({})]]);
+});
 
 const REQUEST = {
   name: 'Maria <b>Silva</b>',
@@ -16,10 +22,8 @@ const REQUEST = {
   country: 'BR',
 };
 const admin = () => signedIn({ email: 'owner@example.test', verified: true });
-const OWNER = { ADMIN_EMAILS: 'owner@example.test' };
 
 test('stores a quote request, emails the owner and shows it in admin', async () => {
-  withEnv({ ...OWNER, RESEND_API_KEY: 'r', EMAIL_FROM: 'hello@partmatch.test' });
   const calls = mockNetwork([['https://api.resend.com', () => ({})]]);
   const { status, body } = await visitor().post('/leads', REQUEST);
   assert.equal(status, 201);
@@ -38,8 +42,20 @@ test('stores a quote request, emails the owner and shows it in admin', async () 
   assert.equal(leads[0].status, 'new');
 });
 
+test('takes no requests while nobody would see them', async () => {
+  const isOpen = async () => (await visitor().get('/config')).body.features.quotes;
+  assert.equal(await isOpen(), true);
+  for (const missing of ['RESEND_API_KEY', 'EMAIL_FROM', 'ADMIN_EMAILS']) {
+    withEnv({ ...OWNER, [missing]: '' });
+    assert.equal(await isOpen(), false);
+    assert.equal((await visitor().post('/leads', REQUEST)).status, 503);
+  }
+  assert.equal(await one('select 1 from leads'), null);
+  withEnv({ DEMO_MODE: '1' });
+  assert.equal(await isOpen(), true);
+});
+
 test('keeps the request when the email cannot be sent', async () => {
-  withEnv({ ...OWNER, RESEND_API_KEY: 'r', EMAIL_FROM: 'hello@partmatch.test' });
   mockNetwork([['https://api.resend.com', () => new Response('no', { status: 500 })]]);
   assert.equal((await visitor().post('/leads', REQUEST)).status, 201);
   assert.ok(await one('select 1 from leads'));
@@ -71,7 +87,6 @@ test('requires the fields needed to reply', async () => {
 });
 
 test('the owner works a request through the pipeline, and the customer sees its status', async () => {
-  withEnv(OWNER);
   const customer = await signedIn();
   await customer.post('/leads', REQUEST);
   const owner = await admin();
@@ -86,7 +101,6 @@ test('the owner works a request through the pipeline, and the customer sees its 
 });
 
 test('a whole parts list can be sent for a quote', async () => {
-  withEnv(OWNER);
   const customer = await signedIn();
   const { id } = (await customer.post('/lists', { name: 'Shutdown', lines: [{ part: '6205', description: 'SKF bearing', quantity: 3 }] })).body;
   assert.equal((await customer.post('/leads', { ...REQUEST, listId: id })).status, 201);
@@ -95,7 +109,6 @@ test('a whole parts list can be sent for a quote', async () => {
 });
 
 test('admin pages are closed to everyone else', async () => {
-  withEnv(OWNER);
   const user = await signedIn({ plan: 'business', verified: true });
   for (const path of ['/admin/overview', '/admin/setup', '/admin/leads', '/admin/leads/export', '/admin/users']) {
     assert.equal((await visitor().get(path)).status, 401);
@@ -104,7 +117,7 @@ test('admin pages are closed to everyone else', async () => {
 });
 
 test('admin overview, users and setup report real data without leaking secrets', async () => {
-  withEnv({ ...OWNER, SERPER_API_KEY: 'super-secret-value' });
+  withEnv({ SERPER_API_KEY: 'super-secret-value' });
   const owner = await admin();
   await signedIn({ plan: 'pro' });
   await visitor().post('/leads', REQUEST);

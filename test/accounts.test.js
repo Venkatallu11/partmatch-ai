@@ -138,6 +138,29 @@ test('confirming the owner address turns on admin access', async () => {
   assert.equal((await owner.get('/admin/overview')).status, 200);
 });
 
+test("with Resend's test sender, only the owner is emailed", async () => {
+  withEnv({ ...EMAIL_ENV, EMAIL_FROM: 'PartMatch <onboarding@resend.dev>', ADMIN_EMAILS: 'owner@example.test' });
+  const mail = mailbox();
+  const awaits = async (browser) => (await browser.get('/me')).body.user.awaitsConfirmation;
+  const customer = await signedIn();
+  assert.equal(await awaits(customer), false);
+  assert.equal((await customer.get('/config')).body.features.email, false);
+  assert.equal((await visitor().post('/password/forgot', { email: customer.email })).status, 503);
+  assert.equal(mail.messages.length, 0);
+
+  const owner = await signedIn({ email: 'owner@example.test' });
+  assert.equal(await awaits(owner), true);
+  assert.equal((await owner.post('/verify', { token: mail.token() })).status, 200);
+  assert.equal(await awaits(owner), false);
+  const { checks } = (await owner.get('/admin/setup')).body;
+  assert.match(checks.find(({ name }) => name === 'Email').note, /^Only reaches you/);
+
+  withEnv(EMAIL_ENV); // their own domain is verified now
+  assert.equal(await awaits(customer), true);
+  assert.equal((await visitor().post('/password/forgot', { email: customer.email })).status, 200);
+  assert.deepEqual(mail.messages.at(-1).to, [customer.email]);
+});
+
 test('changes the password only with the current one', async () => {
   const browser = await signedIn();
   const elsewhere = visitor();
@@ -150,6 +173,7 @@ test('changes the password only with the current one', async () => {
 
 test('exports and deletes an account', async () => {
   const browser = await signedIn();
+  withEnv({ DEMO_MODE: '1' }); // opens quote requests
   await browser.post('/leads', { name: 'A', email: 'a@example.test', part: 'seal', urgency: 'standard' });
   const data = await browser.get('/account/export');
   assert.equal(data.body.account.email, browser.email);
@@ -169,7 +193,7 @@ test('refuses requests made by other websites', async () => {
   assert.equal((await browser.post('/logout', {}, { origin: 'null' })).status, 403);
   assert.equal((await browser.patch('/me', { name: 'Fine' }, { origin: 'https://partmatch.test' })).status, 200);
   // A plain HTML form cannot send JSON.
-  assert.equal((await browser.post('/leads', 'name=x', { 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await browser.post('/login', 'name=x', { 'content-type': 'text/plain' })).status, 415);
 });
 
 test('unknown paths, wrong methods and oversized bodies get clean errors', async () => {

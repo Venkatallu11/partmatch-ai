@@ -99,6 +99,7 @@ test("nobody can see or change someone else's list", async () => {
   assert.equal((await other.get(`/lists/${id}`)).status, 404);
   assert.equal((await other.delete(`/lists/${id}`)).status, 404);
   assert.equal((await other.post(`/lists/${id}/price`)).status, 404);
+  withEnv({ DEMO_MODE: '1' }); // opens quote requests
   assert.equal((await other.post('/leads', { name: 'A', email: 'a@example.test', part: 'x1', urgency: 'standard', listId: id })).status, 404);
   assert.equal((await visitor().get(`/lists/${id}`)).status, 401);
   assert.equal((await owner.get('/lists/not-an-id')).status, 404);

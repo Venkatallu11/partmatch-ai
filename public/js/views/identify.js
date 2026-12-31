@@ -19,8 +19,8 @@ export async function show({ root }) {
     paint(
       root,
       html`<div class="narrow stack"><h1>Identify a part from a photo</h1>
-        <p class="lede">Photo identification is not switched on yet. You can describe the part in a quote request and we will identify it for you.</p>
-        <div class="row"><a class="btn" href="/quotes">Request a quote</a><a class="btn btn-quiet" href="/search">Search parts</a></div></div>`,
+        <p class="lede">Photo identification is not switched on yet.${features.quotes && ' You can describe the part in a quote request and we will identify it for you.'}</p>
+        <div class="row">${features.quotes && html`<a class="btn" href="/quotes">Request a quote</a>`}<a class="btn btn-quiet" href="/search">Search parts</a></div></div>`,
     );
     return;
   }

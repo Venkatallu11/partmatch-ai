@@ -15,16 +15,17 @@ export async function show({ root, query }) {
     state.user ? api('/leads') : { requests: [] },
   ]);
   const country = isKnownCountry(query.get('to')) ? query.get('to') : (list?.country ?? state.country);
+  const open = state.config.features.quotes;
 
   paint(
     root,
     html`<div class="narrow stack-lg">
-      <div class="stack"><h1>Request a quote</h1>
-        <p class="lede">Can't find the right part, or need it sourced for you? Send the details and we will reply by email.</p></div>
-      <section class="panel" data-form>${form({ list, country, part: query.get('part') ?? '', quantity: query.get('qty') ?? '' })}</section>
+      <div class="stack"><h1>Request a quote</h1>${open ? html`<p class="lede">Can't find the right part, or need it sourced for you? Send the details and we will reply by email.</p>` : closed()}</div>
+      ${open && html`<section class="panel" data-form>${form({ list, country, part: query.get('part') ?? '', quantity: query.get('qty') ?? '' })}</section>`}
       ${own.requests.length > 0 && ownRequests(own.requests)}
     </div>`,
   );
+  if (!open) return;
 
   onSubmit(root.querySelector('form'), async (values) => {
     const { ref } = await api('/leads', { method: 'POST', body: { ...values, ...(list ? { listId: list.id } : {}) } });
@@ -33,6 +34,12 @@ export async function show({ root, query }) {
     box.querySelector('h2').focus();
   });
 }
+
+const closed = () => {
+  const { contactEmail } = state.config;
+  return html`<p class="lede">Quote requests are not open yet. ${contactEmail ? html`Write to <a href="mailto:${contactEmail}">${contactEmail}</a> and we will help.` : 'Please check back later.'}</p>
+    <p><a class="btn" href="/search">Search parts</a></p>`;
+};
 
 const form = ({ list, country, part, quantity }) => html`<form>
   ${field({ label: 'Part', name: 'part', value: list ? `Parts list: ${list.name} (${plural(list.lines.length, 'line')})` : part, maxlength: 300, hint: list ? 'Every line of the list is sent with your request.' : 'Part number, or what it is and where it is used.' })}

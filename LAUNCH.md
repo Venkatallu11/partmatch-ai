@@ -1,6 +1,8 @@
 # Launch checklist
 
-Do steps 1 to 3 **before** the new version goes live. It reads its keys and data from settings that do not exist yet. Without them, search and the eBay endpoint stop working.
+Steps 1 to 4 put the new version online. Everything after that can wait.
+
+Keep to the order. The new version reads its keys and data from settings, so they have to be there before it replaces the old one.
 
 ## Try it first
 
@@ -10,16 +12,17 @@ To try it online, deploy the branch as a preview on Vercel with two settings: a 
 
 ## 1. Create new keys
 
-Do not reuse any key or password from the first version of the site. Create new ones and delete the old ones.
+Do not reuse any key or password from the first version of the site. Create new ones and delete the old ones. Search on the old version stops as soon as its Serper key is deleted.
 
-- [ ] **Serper:** a new key at [serper.dev](https://serper.dev).
+- [ ] **Serper**, for the search: a new key at [serper.dev](https://serper.dev).
+- [ ] **Resend**, for email: an account and a key at [resend.com](https://resend.com).
 - [ ] **eBay:** at [developer.ebay.com/my/keys](https://developer.ebay.com/my/keys), rotate the production Cert ID (the client secret).
 - [ ] **Exchange rates:** delete the old key at [exchangerate-api.com](https://www.exchangerate-api.com). The app works without one.
-- [ ] **eBay verification token:** choose a new one, 32 to 80 letters, digits, `_` or `-`. You need it in steps 3 and 4.
 
 ## 2. Create a database
 
-- [ ] In your Vercel project, open **Storage** and add a **Neon** Postgres database. Connect it to **Production** only, so preview versions cannot touch customer data.
+- [ ] In your Vercel project, open **Storage** and create a **Neon** Postgres database. If you are asked for **Credential Types**, keep **Long-lived secrets**.
+- [ ] Connect it to this project for **Production** only. Preview is ticked as well at first: untick it, so test versions cannot touch customer data.
 
 Vercel adds `DATABASE_URL` by itself. The tables are created on the first request.
 
@@ -29,33 +32,38 @@ In Vercel, under **Settings > Environment Variables**, for Production:
 
 | Setting | Value |
 |---|---|
-| `APP_URL` | `https://partmatch-ai.vercel.app`, or your own domain |
 | `SERPER_API_KEY` | The new Serper key |
-| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | Your eBay App ID and the new Cert ID |
-| `EBAY_VERIFICATION_TOKEN` | The token you chose in step 1 |
-| `RESEND_API_KEY`, `EMAIL_FROM` | From [resend.com](https://resend.com), see below |
-| `ADMIN_EMAILS` | Your own address |
-| `CONTACT_EMAIL` | The address customers may see |
-| `CRON_SECRET` | Any long random text, for the weekly price checks |
+| `RESEND_API_KEY` | The Resend key |
+| `EMAIL_FROM` | `onboarding@resend.dev` to begin with |
+| `ADMIN_EMAILS` | The address of your Resend account |
+| `APP_URL` | `https://partmatch-ai.vercel.app`, or your own domain |
 
-**About email.** Resend only delivers to customers once you have verified a domain you own. Until then, set `EMAIL_FROM` to `onboarding@resend.dev`: it delivers to the address of your Resend account and nobody else, which is enough to set yourself up as admin.
-
-[`.env.example`](.env.example) lists every setting, including the optional ones.
+`onboarding@resend.dev` only delivers to the address of your Resend account. That is enough for quote requests to reach you and for you to open `/admin`. Customers can sign up and search, but not reset a forgotten password until you have done the first point of step 5.
 
 ## 4. Go live and check
 
 - [ ] Merge into `main`, if that has not been done yet.
-- [ ] In Vercel, open **Settings > Git** and connect this repository, with `main` as the production branch. In December 2026 the live site was not deployed from GitHub, so merging alone does not change it.
-- [ ] Deploy `main`: **Deployments > Create Deployment**. After that, every change on `main` goes live by itself.
+- [ ] In Vercel, open **Settings > Git** and connect this repository, with `main` as the production branch. If it is not in the list, allow the Vercel app to see it on GitHub. In December 2026 the live site was not deployed from GitHub, so merging alone does not change it.
+- [ ] Open **Deployments > Create Deployment** and choose `main`. After that, every change on `main` goes live by itself.
 - [ ] Open `/api/health`. It should say `{"ok":true}`.
 - [ ] Search for `SKF 6205-2RS`. Offers should link to real shops.
 - [ ] Sign up with the address in `ADMIN_EMAILS` and confirm it from the email. `/admin` now opens. Its **Setup** tab shows what is still missing.
-- [ ] In the eBay developer portal, under **Alerts & Notifications**, enter the new verification token, save, and send a test notification.
 - [ ] Send yourself a quote request and check that the email arrives.
+
+To go back to the previous version, open **Deployments**, then the **⋮** menu next to it, and choose **Instant Rollback**.
+
+## 5. Add the rest
+
+Redeploy after changing a setting. [`.env.example`](.env.example) lists all of them.
+
+- [ ] **Email to customers.** Verify a domain you own at Resend, then set `EMAIL_FROM` to an address on it. This turns on password resets, address confirmation and price alerts for customers.
+- [ ] **eBay offers.** Set `EBAY_CLIENT_ID` to your App ID and `EBAY_CLIENT_SECRET` to the new Cert ID. Choose a verification token of 32 to 80 letters, digits, `_` or `-`, and set it as `EBAY_VERIFICATION_TOKEN`. After redeploying, enter the same token in the eBay developer portal under **Alerts & Notifications**, save, and send a test notification.
+- [ ] **Weekly price checks.** Set `CRON_SECRET` to any long random text.
+- [ ] **Contact address.** Set `CONTACT_EMAIL` to the address customers may see.
 
 If you move to your own domain later, change `APP_URL` and enter the new endpoint address at eBay on the same day.
 
-## 5. Take payments
+## 6. Take payments
 
 Try this in a Stripe **sandbox** first, on a preview deployment with **its own database**. Test customers and live customers must not share one.
 
@@ -69,12 +77,12 @@ Try this in a Stripe **sandbox** first, on a preview deployment with **its own d
 
 The checkout does not add sales tax, VAT or GST to the subscription. Ask an accountant where you have to charge it.
 
-## 6. Turn on photo identification
+## 7. Turn on photo identification
 
 - [ ] Create a key at [platform.claude.com](https://platform.claude.com) and set a monthly spending limit there.
 - [ ] Add `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. Choose a current model that accepts images. The menu item appears once both are set.
 
-## 7. Before you charge anyone
+## 8. Before you charge anyone
 
 - [ ] **Vercel plan.** The Hobby plan is for non-commercial use only. Selling needs Pro.
 - [ ] **Provider terms.** Check that your Serper and eBay agreements allow showing their results in a paid product.

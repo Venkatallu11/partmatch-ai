@@ -53,7 +53,7 @@ export async function listSaved(ctx) {
         history: history.map((point) => ({ at: point.checked_at, usd: point.landed_usd })),
       };
     }),
-    alertsByEmail: config.emailReady,
+    alertsByEmail: config.canEmail(ctx.user.email),
   };
 }
 

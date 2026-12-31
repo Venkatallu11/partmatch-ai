@@ -78,7 +78,15 @@ export async function setupStatus() {
         ready: config.identifyReady,
         needs: ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL'],
       },
-      { name: 'Email', ready: config.emailReady, needs: ['RESEND_API_KEY', 'EMAIL_FROM'] },
+      {
+        name: 'Email',
+        ready: config.emailReady,
+        needs: ['RESEND_API_KEY', 'EMAIL_FROM'],
+        note:
+          config.resendKey && config.emailTestSender
+            ? 'Only reaches you. To email customers, verify your own domain at Resend and change EMAIL_FROM.'
+            : null,
+      },
       {
         name: 'Paid plans',
         ready: config.billingReady,

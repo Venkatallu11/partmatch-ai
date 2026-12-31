@@ -27,6 +27,7 @@ async function siteConfig() {
       identify: config.identifyReady,
       billing: config.billingReady,
       email: config.emailReady,
+      quotes: config.quotesReady,
       demo: config.demoMode,
       affiliate: Boolean(config.ebayCampaignId),
     },

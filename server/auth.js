@@ -118,6 +118,7 @@ async function describeUser(user) {
     email: user.email,
     company: user.company,
     emailVerified: Boolean(user.email_verified_at),
+    awaitsConfirmation: !user.email_verified_at && config.canEmail(user.email),
     admin: isAdmin(user),
     plan: plan.id,
     limits: plan,
