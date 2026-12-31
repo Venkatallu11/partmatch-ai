@@ -95,8 +95,8 @@ async function fetchOffers(text, part, buyerCountry, who) {
   }
 }
 
-function priceOffer(offer, { text, part, buyerCountry, rates }) {
-  const goodsUsd = offer.price ? toUsd(offer.price, rates) : null;
+function priceOffer(offer, { text, part, buyerCountry, quantity, rates }) {
+  const unitUsd = offer.price ? toUsd(offer.price, rates) : null;
   const shippingUsd =
     offer.localShipping && offer.shipsFrom === buyerCountry ? toUsd(offer.localShipping, rates) : null;
   return {
@@ -114,8 +114,14 @@ function priceOffer(offer, { text, part, buyerCountry, rates }) {
     reviews: offer.reviews,
     match: classifyMatch({ part, query: text, title: offer.title, fromAlternativeSearch: offer.alternative }),
     days: typicalDelivery(offer.shipsFrom, buyerCountry),
-    landed: goodsUsd
-      ? landedCost({ goodsUsd, from: offer.shipsFrom, to: buyerCountry, category: part.category, shippingUsd })
+    landed: unitUsd
+      ? landedCost({
+          goodsUsd: unitUsd * quantity,
+          from: offer.shipsFrom,
+          to: buyerCountry,
+          category: part.category,
+          shippingUsd,
+        })
       : null,
   };
 }
@@ -149,13 +155,20 @@ function pickHighlights(offers, part) {
   return { best, alternative, saving };
 }
 
+/** The currency totals are shown in for a buyer country, and its rate. */
+export function buyerCurrency(country, { rates, asOf }) {
+  const [, code] = BUYER_COUNTRIES[country];
+  return { code, perUsd: rates[code], asOf };
+}
+
 /**
- * Searches every market and returns offers ranked for one buyer.
+ * Searches every market and returns offers ranked for one buyer. Costs are for
+ * the whole quantity, because fixed costs can make another seller the cheapest.
  *
  * `who` ({ user, ip }) is charged one search unless the result was cached.
  * Leave it out for background work such as price watches.
  */
-export async function searchOffers({ text, buyerCountry, who = null }) {
+export async function searchOffers({ text, buyerCountry, quantity = 1, who = null }) {
   if (!config.searchReady) {
     throw new HttpError(503, 'search_not_configured', 'Search is not switched on yet. Please check back soon.', {
       log: 'Set SERPER_API_KEY and/or EBAY_CLIENT_ID + EBAY_CLIENT_SECRET',
@@ -177,19 +190,19 @@ export async function searchOffers({ text, buyerCountry, who = null }) {
     await writeCache(cacheKey, found, complete && offers.length ? 6 * HOUR : HOUR / 6);
   }
 
-  const { rates, asOf } = await exchangeRates();
+  const exchange = await exchangeRates();
   const offers = found.offers
-    .map((offer) => priceOffer(offer, { text, part, buyerCountry, rates }))
+    .map((offer) => priceOffer(offer, { text, part, buyerCountry, quantity, rates: exchange.rates }))
     .sort(compareOffers);
 
   if (who) await logSearch({ user: who.user, text, part, buyerCountry, offers, found, cached });
 
-  const currency = BUYER_COUNTRIES[buyerCountry][1];
   return {
     query: text,
     part,
     country: buyerCountry,
-    currency: { code: currency, perUsd: rates[currency], asOf },
+    quantity,
+    currency: buyerCurrency(buyerCountry, exchange),
     offers,
     markets: found.markets,
     ...pickHighlights(offers, part),

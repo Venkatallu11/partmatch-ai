@@ -25,6 +25,15 @@ export function emailField(body, field = 'email') {
   return value;
 }
 
+/** A whole number of units. Leaving it out means one. */
+export function quantityField(body, { field = 'quantity', label = 'Quantity' } = {}) {
+  const value = Number(body[field] ?? 1);
+  if (!Number.isInteger(value) || value < 1 || value > 1_000_000) {
+    throw invalid(field, `${label} must be a whole number of 1 or more.`);
+  }
+  return value;
+}
+
 export function choiceField(body, field, choices, { label }) {
   if (!choices.includes(body[field])) throw invalid(field, `${label} is not valid.`);
   return body[field];

@@ -42,6 +42,27 @@ test('prices a parts list line by line and exports it', async () => {
   assert.equal(csv.body.trim().split('\r\n').length, 8);
 });
 
+test('keeps descriptions, and uses the maker they name to search', async () => {
+  withEnv({ DEMO_MODE: '1' });
+  mockNetwork([RATES]);
+  const browser = await signedIn({ plan: 'pro' });
+  const { id } = (
+    await browser.post('/lists', {
+      lines: [
+        { part: '6205-2RS', description: 'SKF bearing' },
+        { part: '6205-2RS', description: 'Bearing for CAT 320 loader' },
+        { part: 'NTN 6205LLU', description: 'was SKF 6205' },
+        { part: 'P553000' },
+      ],
+    })
+  ).body;
+  await priceAll(browser, id);
+  const { lines } = (await browser.get(`/lists/${id}`)).body;
+  assert.deepEqual(lines.map(({ query }) => query), ['SKF 6205-2RS', '6205-2RS', 'NTN 6205LLU', 'P553000']);
+  assert.deepEqual(lines.map(({ description }) => description), ['SKF bearing', 'Bearing for CAT 320 loader', 'was SKF 6205', null]);
+  assert.match((await browser.get(`/lists/${id}/export`)).body, /\r\n1,6205-2RS,SKF bearing,1,/);
+});
+
 test('stops when searches run out, and keeps what was priced', async () => {
   withEnv({ DEMO_MODE: '1' });
   mockNetwork([RATES]);

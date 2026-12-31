@@ -5,6 +5,7 @@ import { HttpError } from './http.js';
 import { LEAD_STATUSES, URGENCIES } from './leads.js';
 import { currentDay, currentMonth, used } from './limits.js';
 import { csvResponse } from './lists.js';
+import { isAdmin, planFor } from './plans.js';
 import { choiceField, textField, uuidParam } from './validate.js';
 
 export async function overview() {
@@ -93,7 +94,7 @@ export async function setupStatus() {
 
 const LEAD_SELECT = `
   select l.*, p.name as list_name,
-    (select jsonb_agg(jsonb_build_object('part', n.part, 'quantity', n.quantity) order by n.position)
+    (select jsonb_agg(jsonb_build_object('part', n.part, 'description', n.description, 'quantity', n.quantity) order by n.position)
      from parts_list_lines n where n.list_id = l.list_id) as list_lines
   from leads l left join parts_lists p on p.id = l.list_id`;
 
@@ -162,11 +163,23 @@ export async function exportLeads() {
 export async function adminUsers() {
   const users = await query(
     `select u.name, u.email, u.company, u.plan, u.subscription_status, u.created_at,
-            u.email_verified_at is not null as verified, coalesce(c.count, 0)::int as searches
+            u.email_verified_at, coalesce(c.count, 0)::int as searches
      from users u
      left join usage_counters c on c.key = 'search:user:' || u.id::text and c.period = $1
      order by u.created_at desc limit 500`,
     [currentMonth()],
   );
-  return { users: users.map(({ created_at, subscription_status, ...user }) => ({ ...user, subscription: subscription_status, createdAt: created_at })) };
+  return {
+    users: users.map((user) => ({
+      name: user.name,
+      email: user.email,
+      company: user.company,
+      plan: planFor(user).id,
+      admin: isAdmin(user),
+      verified: Boolean(user.email_verified_at),
+      searches: user.searches,
+      subscription: user.subscription_status,
+      createdAt: user.created_at,
+    })),
+  };
 }

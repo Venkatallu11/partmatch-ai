@@ -39,7 +39,7 @@ export async function createLead(ctx) {
     ]);
     if (!list) throw new HttpError(404, 'not_found', 'This parts list does not exist.');
   }
-  await throttle('lead', ctx.visitor, 6, 3600);
+  await throttle('lead', ctx.visitor, 20, 3600);
 
   const { ref } = await one(
     `insert into leads (ref, user_id, list_id, name, email, company, phone, part, quantity, urgency, notes, country)

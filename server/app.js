@@ -15,7 +15,7 @@ import { isAdmin } from './plans.js';
 import * as saved from './saved.js';
 import { searchOffers } from './search/engine.js';
 import { BUYER_COUNTRIES } from './search/markets.js';
-import { textField } from './validate.js';
+import { quantityField, textField } from './validate.js';
 
 async function siteConfig() {
   return {
@@ -38,8 +38,9 @@ async function search(ctx) {
   const body = await ctx.json();
   const text = textField(body, 'query', { label: 'Search', min: 2, max: 200 });
   const buyerCountry = chosenCountry(body.country, ctx.country);
+  const quantity = quantityField(body);
   await throttle('search', ctx.user?.id ?? ctx.visitor, 120, 3600);
-  return searchOffers({ text, buyerCountry, who: ctx });
+  return searchOffers({ text, buyerCountry, quantity, who: ctx });
 }
 
 async function health() {

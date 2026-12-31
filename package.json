@@ -5,7 +5,7 @@
   "description": "Industrial part sourcing: compare offers across markets with landed cost, price whole parts lists, and manage quote requests.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "node scripts/dev.js",

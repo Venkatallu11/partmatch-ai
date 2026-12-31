@@ -95,6 +95,7 @@ export const MIGRATIONS = [
     list_id uuid not null references parts_lists(id) on delete cascade,
     position integer not null,
     part text not null,
+    description text,
     quantity integer not null,
     result jsonb,
     priced_at timestamptz

@@ -41,6 +41,31 @@ test('ranks by cost to the buyer across currencies, not by the number on the pri
   assert.equal(body.currency.perUsd, 80);
 });
 
+test('picks the cheapest seller for the quantity, not for one unit', async () => {
+  withEnv({ SERPER_API_KEY: 'test-key' });
+  mockNetwork([
+    RATES,
+    google({
+      gb: () => [shoppingResult('SKF 6205-2RS bearing', '£20.00')], // $40 each, sent from home
+      in: () => [shoppingResult('SKF 6205-2RS bearing', '₹1,600.00')], // $20 each, plus freight and customs
+    }),
+  ]);
+  const buyer = visitor({ country: 'GB' });
+  const one = (await buyer.post('/search', { query: 'SKF 6205-2RS bearing' })).body;
+  assert.equal(one.quantity, 1);
+  assert.equal(one.best.shipsFrom, 'GB');
+
+  const fifty = (await buyer.post('/search', { query: 'SKF 6205-2RS bearing', quantity: 50 })).body;
+  assert.equal(fifty.cached, true); // the offers are the same, only the sums change
+  assert.equal(fifty.best.shipsFrom, 'IN');
+  assert.equal(fifty.best.landed.goods, 1000);
+  assert.equal(fifty.best.landed.shipping, one.offers.find(({ shipsFrom }) => shipsFrom === 'IN').landed.shipping);
+
+  for (const quantity of [0, -1, 1.5, 'ten', 1e9]) {
+    assert.equal((await buyer.post('/search', { query: 'seal', quantity })).status, 400);
+  }
+});
+
 test('reports a saving only between two real offers', async () => {
   withEnv({ SERPER_API_KEY: 'test-key' });
   const offers = [shoppingResult('Donaldson P553000 filter', '$50.00')];

@@ -5,7 +5,8 @@ import { sendEmail } from './email.js';
 import { HttpError } from './http.js';
 import { offerSnapshot } from './lists.js';
 import { planFor } from './plans.js';
-import { searchOffers } from './search/engine.js';
+import { buyerCurrency, searchOffers } from './search/engine.js';
+import { exchangeRates } from './search/rates.js';
 import { textField, uuidParam } from './validate.js';
 
 const DAYS_BETWEEN_CHECKS = 7;
@@ -37,7 +38,7 @@ export async function listSaved(ctx) {
      where s.user_id = $1 order by p.checked_at`,
     [ctx.user.id],
   );
-  const plan = planFor(ctx.user);
+  const exchange = await exchangeRates();
   return {
     parts: parts.map((part) => {
       const history = points.filter((point) => point.saved_part_id === part.id);
@@ -45,13 +46,13 @@ export async function listSaved(ctx) {
         id: part.id,
         query: part.query,
         country: part.country,
+        currency: buyerCurrency(part.country, exchange),
         watch: part.watch,
         lastCheckedAt: part.last_checked_at,
         offer: history.at(-1)?.offer ?? null,
         history: history.map((point) => ({ at: point.checked_at, usd: point.landed_usd })),
       };
     }),
-    limits: { savedParts: plan.savedParts, priceWatches: plan.priceWatches },
     alertsByEmail: config.emailReady,
   };
 }

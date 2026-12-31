@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PartMatch AI: find industrial parts and their cost at your door</title>
+  <meta name="description" content="Search industrial parts in eight countries and see what every offer costs delivered, with shipping, duty and tax. Finds cheaper alternatives for part numbers.">
+  <meta name="theme-color" content="#0b1c3d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PartMatch AI: find the part, know what it costs at your door">
+  <meta property="og:description" content="Search industrial parts in eight countries and see what every offer costs delivered, with shipping, duty and tax.">
+  <meta property="og:image" content="https://partmatch-ai.vercel.app/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/boot.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="#3ddcb0" stroke-width="3" stroke-linejoin="round" d="M16 3 27.3 9.5v13L16 29 4.7 22.5v-13z"/><circle cx="16" cy="16" r="5" fill="none" stroke="#ffffff" stroke-width="3"/></svg>PartMatch AI</a>
+      <button type="button" class="btn btn-on-navy btn-small menu-button" id="menu-button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <div class="top-nav" id="nav">
+        <nav class="top-links" aria-label="Main">
+          <a href="/search">Search</a>
+          <a href="/lists">Parts lists</a>
+          <a href="/identify" data-feature="identify">Identify a part</a>
+          <a href="/saved">Saved parts</a>
+          <a href="/quotes">Request a quote</a>
+          <a href="/pricing">Pricing</a>
+        </nav>
+        <div class="top-account" id="account"></div>
+      </div>
+    </div>
+  </header>
+  <div id="banners"></div>
+
+  <main id="main">
+    <div id="home">
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <h1>Find the part. Know what it costs at your door.</h1>
+            <p class="hero-lede">PartMatch AI checks shops in eight countries and eBay in one search. It recognises part numbers, looks for cheaper alternatives, and adds shipping, duty and tax to every price.</p>
+            <form class="search" role="search" action="/search">
+              <label><span>Part number or description</span>
+                <input class="input" type="search" name="q" required minlength="2" maxlength="200" autocomplete="off" spellcheck="false"></label>
+              <label><span>Deliver to</span><select class="input" name="to"><option value="">Your country</option></select></label>
+              <button class="btn btn-mint">Search</button>
+            </form>
+            <p class="hero-try">Try <a rel="nofollow" href="/search?q=Donaldson+P553000">Donaldson P553000</a>, <a rel="nofollow" href="/search?q=SKF+6205-2RS">SKF 6205-2RS</a> or <a rel="nofollow" href="/search?q=JCB+332%2FC4803+seal+kit">JCB 332/C4803 seal kit</a>. No account needed.</p>
+            <noscript><p class="hero-try">Searching needs JavaScript. Please turn it on in your browser.</p></noscript>
+          </div>
+          <svg class="drawing" fill="none" viewBox="0 -14 340 336" role="img" aria-label="Technical drawing of a 6205 ball bearing: bore 25, outside diameter 52, width 15 millimetres">
+          <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch" d="M0,0V7"/></pattern><clipPath id="race"><path clip-rule="evenodd" d="M31.599999999999994,128a88.4,88.4 0 1 0 176.8,0a88.4,88.4 0 1 0 -176.8,0zM51.3,128a68.7,68.7 0 1 0 137.4,0a68.7,68.7 0 1 0 -137.4,0z"/></clipPath></defs>
+          <path class="centre" d="M4,128H334M120,14V242"/>
+          <g class="part" clip-path="url(#race)"><circle cx="120" cy="49.4" r="15.9"/><circle cx="170.5" cy="67.8" r="15.9"/><circle cx="197.4" cy="114.4" r="15.9"/><circle cx="188.1" cy="167.3" r="15.9"/><circle cx="146.9" cy="201.9" r="15.9"/><circle cx="93.1" cy="201.9" r="15.9"/><circle cx="51.9" cy="167.3" r="15.9"/><circle cx="42.6" cy="114.4" r="15.9"/><circle cx="69.5" cy="67.8" r="15.9"/></g>
+          <circle class="part" cx="120" cy="128" r="104"/><circle class="part" cx="120" cy="128" r="88.4"/><circle class="part" cx="120" cy="128" r="68.7"/><circle class="part" cx="120" cy="128" r="50"/>
+          <rect class="part" fill="url(#hatch)" x="262" y="24" width="60" height="15.6" rx="2"/><rect class="part" fill="url(#hatch)" x="262" y="59.3" width="60" height="18.7" rx="2"/><circle class="part" fill="#0b1c3d" cx="292" cy="49.4" r="15.9"/><rect class="part" fill="url(#hatch)" x="262" y="216.4" width="60" height="15.6" rx="2"/><rect class="part" fill="url(#hatch)" x="262" y="178" width="60" height="18.7" rx="2"/><circle class="part" fill="#0b1c3d" cx="292" cy="206.6" r="15.9"/><path class="part" d="M262,78V128M322,78V128"/><path class="part" d="M262,178V128M322,178V128"/>
+          <path class="dim" d="M70,128V268M170,128V268M70,262H170"/><path class="arrow" d="M70,262l9,-3v6zM170,262l-9,-3v6z"/><text x="120" y="256" text-anchor="middle">Ø25</text>
+          <path class="dim" d="M16,128V296M224,128V296M16,290H224"/><path class="arrow" d="M16,290l9,-3v6zM224,290l-9,-3v6z"/><text x="120" y="284" text-anchor="middle">Ø52</text>
+          <path class="dim" d="M262,21V2M322,21V2M262,8H322"/><path class="arrow" d="M262,8l9,-3v6zM322,8l-9,-3v6z"/><text x="292" y="0" text-anchor="middle">15</text>
+          <text class="plate" x="322" y="290" text-anchor="end">6205</text>
+          </svg>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split">
+          <div>
+            <h2>The $420 valve costs more than the $640 one</h2>
+            <p class="lede">Import a part and the price tag is only the start. Shipping, duty, customs clearance and tax can turn the cheapest listing into the most expensive one.</p>
+            <p class="lede">PartMatch AI adds them up for every offer, in your currency, and puts the lowest cost at your door first. Open any offer to see how its total is made up and which parts are estimates.</p>
+          </div>
+          <div class="ledger table-scroll">
+            <table>
+              <caption>Example: one hydraulic valve delivered in the United States, calculated by PartMatch AI with the duty rates of December 2026.</caption>
+              <thead><tr><td></td><th scope="col" class="right">From China</th><th scope="col" class="right">From the US</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Listed price</th><td class="right">$420.00</td><td class="right">$640.00</td></tr>
+                <tr><th scope="row">Shipping</th><td class="right">$35.00</td><td class="right">$8.00</td></tr>
+                <tr><th scope="row">Import duty, 41.4%</th><td class="right">$173.88</td><td class="right">None</td></tr>
+                <tr><th scope="row">Customs clearance</th><td class="right">$35.00</td><td class="right">None</td></tr>
+                <tr><th scope="row">Sales tax, 8%</th><td class="right">$50.31</td><td class="right">$51.84</td></tr>
+                <tr class="total"><th scope="row">At your door</th><td class="right">$714.19</td><td class="right winner">$699.84</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap">
+          <h2>For the way maintenance teams buy</h2>
+          <div class="ways">
+            <div><h3>Price a whole list</h3><p>Paste the parts for a shutdown from Excel. Get the best match and the cheapest alternative for every line, with totals you can export.</p><a href="/lists">Price a parts list</a></div>
+            <div data-feature="identify"><h3>No part number? Show us</h3><p>Photograph the worn part or its nameplate. The markings are read for you and turned into a search.</p><a href="/identify">Identify a part</a></div>
+            <div><h3>Wait for a better price</h3><p>Save the parts you buy again. Watched parts are checked every week, and you get an email when the price drops.</p><a href="/saved">Save parts</a></div>
+            <div><h3>Have it sourced for you</h3><p>Obsolete part, odd size, or a machine that is down? Send the details and we will look for it.</p><a href="/quotes">Request a quote</a></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split">
+          <h2>Questions buyers ask</h2>
+          <div class="faq">
+            <details><summary>Where do the offers come from?</summary><p>From Google Shopping in the United States, India, China, the United Kingdom, Germany, the United Arab Emirates, Australia and Japan, and from eBay. You buy directly from the seller. PartMatch AI does not sell parts.</p></details>
+            <details><summary>How accurate is the landed cost?</summary><p>It is an estimate for comparing offers. The price comes from the listing. Shipping is a small-parcel estimate unless the listing states it, and duty depends on how customs classifies the part and where it was made. Confirm the final cost with the seller or your customs broker before a large order.</p></details>
+            <details><summary>How do I know an alternative will fit?</summary><p>An offer is marked as an alternative when its listing says it replaces your part number. That is the seller's claim, not ours, so compare dimensions and ratings before you order.</p></details>
+            <details><summary>What does it cost?</summary><p>You can search without an account, and a free account gives you more searches each month. Paid plans add longer lists, price alerts and CSV export. <a href="/pricing">See plans</a>.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split">
+          <h2>Built by an engineer who bought these parts</h2>
+          <figure>
+            <blockquote>With 2+ years sourcing hydraulic and pneumatic parts globally across India, Europe and Southeast Asia, I built the tool I always needed.</blockquote>
+            <figcaption><a href="https://linkedin.com/in/venkata-rao-allu" target="_blank" rel="noopener">Venkata Rao Allu</a>, mechanical engineer</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="wrap">
+          <div><h2>Search a part you bought last month</h2><p>Then compare what we find with what you paid.</p></div>
+          <a class="btn btn-mint" href="/search">Search parts</a>
+        </div>
+      </section>
+    </div>
+    <div id="view" tabindex="-1"></div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>PartMatch AI compares offers from other shops and does not sell parts. Costs are estimates.</p>
+      <nav aria-label="Footer"><a href="/pricing">Pricing</a><a href="/quotes">Request a quote</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a id="contact" href="/quotes" hidden>Contact</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -45,9 +45,11 @@ export async function used(key, period) {
 
 /** Fixed-window throttle against abuse, separate from plan allowances. */
 export async function throttle(name, id, limit, windowSeconds) {
-  const window = Math.floor(Date.now() / (windowSeconds * 1000));
+  const now = Date.now() / 1000;
+  const window = Math.floor(now / windowSeconds);
   if (await consume(`throttle:${name}:${id}`, `${windowSeconds}:${window}`, limit)) return;
-  throw new HttpError(429, 'slow_down', 'Too many attempts. Please wait a few minutes and try again.');
+  const minutes = Math.ceil(((window + 1) * windowSeconds - now) / 60);
+  throw new HttpError(429, 'slow_down', `Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`);
 }
 
 /** The counter a search is charged to: monthly per account, daily per visitor. */

@@ -28,7 +28,8 @@ function shippingEstimate(from, to) {
 }
 
 /**
- * Estimated cost of getting goods to the buyer, in US dollars.
+ * Estimated cost of getting goods to the buyer, in US dollars. `goodsUsd` is
+ * the price of the whole order; shipping and clearance are one small parcel's.
  * Assumes the goods were made in the country they ship from.
  */
 export function landedCost({ goodsUsd, from, to, category = 'general', shippingUsd = null }) {
@@ -39,24 +40,27 @@ export function landedCost({ goodsUsd, from, to, category = 'general', shippingU
 
   const duty = sameTaxArea ? { total: 0, additional: 0, assumed: false } : dutyRate(from, to, category);
   const dutyUsd = duty.total * (goodsUsd + (DUTY_EXCLUDES_FREIGHT.has(to) ? 0 : shipping));
-  const clearance = sameTaxArea ? 0 : TAX_RATES.clearance_fee_usd;
   const taxUsd = taxIncluded || !tax ? 0 : tax.rate * (goodsUsd + shipping + dutyUsd);
 
-  return {
-    goods: Math.round(goodsUsd * 1e4) / 1e4, // finer than cents: it gets multiplied by quantity
+  const lines = {
+    goods: cents(goodsUsd),
     shipping: cents(shipping),
-    shippingQuoted: shippingUsd !== null,
     duty: cents(dutyUsd),
+    clearance: sameTaxArea ? 0 : TAX_RATES.clearance_fee_usd,
+    tax: cents(taxUsd),
+  };
+  return {
+    ...lines,
+    shippingQuoted: shippingUsd !== null,
     dutyRate: duty.total,
     additionalDutyRate: duty.additional,
     dutyAssumed: duty.assumed,
-    clearance,
-    tax: cents(taxUsd),
     taxRate: tax?.rate ?? 0,
     taxName: tax?.name ?? null,
     taxIncluded,
     crossBorder: !sameTaxArea,
-    total: cents(goodsUsd + shipping + dutyUsd + clearance + taxUsd),
+    // The rounded lines, so the breakdown a buyer sees always adds up.
+    total: cents(Object.values(lines).reduce((sum, value) => sum + value, 0)),
   };
 }
 

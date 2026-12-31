@@ -3,7 +3,8 @@ import { one, query, transaction } from './db.js';
 import { HttpError } from './http.js';
 import { planFor } from './plans.js';
 import { searchOffers } from './search/engine.js';
-import { textField, uuidParam } from './validate.js';
+import { analysePart } from './search/parts.js';
+import { quantityField, textField, uuidParam } from './validate.js';
 
 // Lines are priced a few at a time so one request always finishes quickly.
 // The browser keeps asking until every line is done.
@@ -20,12 +21,24 @@ async function ownList(ctx) {
   return list;
 }
 
-const describeLine = (line) => ({
-  id: line.id,
-  part: line.part,
-  quantity: line.quantity,
-  result: line.result,
-  pricedAt: line.priced_at,
+/**
+ * What to search for on a line. A part number alone is often ambiguous, so the
+ * maker is added when the description names one. "for" introduces the machine a
+ * part goes into, which is not its maker.
+ */
+function searchText({ part, description }) {
+  if (!description || analysePart(part).brandTyped) return part;
+  const { brand, brandTyped } = analysePart(description.replace(/\bfor\b.*/i, ''));
+  return brandTyped ? `${brand} ${part}` : part;
+}
+
+const describeLine = ({ id, part, description, quantity, result }) => ({
+  id,
+  part,
+  description,
+  query: searchText({ part, description }),
+  quantity,
+  result,
 });
 
 function readLines(body, plan) {
@@ -38,11 +51,8 @@ function readLines(body, plan) {
   return body.lines.map((line, index) => {
     if (!line || typeof line !== 'object') throw new HttpError(400, 'invalid', `Line ${index + 1} is not valid.`);
     const part = textField(line, 'part', { label: `Part on line ${index + 1}`, min: 2, max: 200 });
-    const quantity = Number(line.quantity ?? 1);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000) {
-      throw new HttpError(400, 'invalid', `Quantity on line ${index + 1} must be a whole number of 1 or more.`);
-    }
-    return { part, quantity };
+    const description = textField(line, 'description', { label: `Description on line ${index + 1}`, max: 300 }) || null;
+    return { part, description, quantity: quantityField(line, { label: `Quantity on line ${index + 1}` }) };
   });
 }
 
@@ -69,9 +79,9 @@ export async function createList(ctx) {
       country,
     ]);
     await run(
-      `insert into parts_list_lines (list_id, position, part, quantity)
-       select $1::uuid, line.position, line.part, line.quantity
-       from jsonb_to_recordset($2::jsonb) as line(position int, part text, quantity int)`,
+      `insert into parts_list_lines (list_id, position, part, description, quantity)
+       select $1::uuid, line.position, line.part, line.description, line.quantity
+       from jsonb_to_recordset($2::jsonb) as line(position int, part text, description text, quantity int)`,
       [list.id, JSON.stringify(lines.map((line, position) => ({ ...line, position })))],
     );
     return list.id;
@@ -127,7 +137,12 @@ export function offerSnapshot(offer) {
 }
 
 async function priceLine(ctx, list, line) {
-  const found = await searchOffers({ text: line.part, buyerCountry: list.country, who: ctx });
+  const found = await searchOffers({
+    text: searchText(line),
+    buyerCountry: list.country,
+    quantity: line.quantity,
+    who: ctx,
+  });
   const result = {
     best: offerSnapshot(found.best),
     alternative: offerSnapshot(found.alternative),
@@ -192,45 +207,27 @@ export async function exportList(ctx) {
   const list = await ownList(ctx);
   const lines = await query('select * from parts_list_lines where list_id = $1 order by position', [list.id]);
 
-  const columns = (offer, quantity) =>
+  const columns = (offer) =>
     offer
-      ? [
-          offer.title,
-          offer.seller,
-          offer.shipsFrom,
-          offer.price.amount,
-          offer.price.currency,
-          offer.landed.total,
-          lineTotalUsd(offer, quantity),
-          offer.link,
-        ]
-      : Array(8).fill('');
+      ? [offer.title, offer.seller, offer.shipsFrom, offer.price.amount, offer.price.currency, offer.landed.total, offer.link]
+      : Array(7).fill('');
   const headings = (label) =>
-    ['offer', 'seller', 'ships from', 'unit price', 'currency', 'landed cost for 1 (USD)', 'landed cost for quantity (USD)', 'link'].map(
+    ['offer', 'seller', 'ships from', 'unit price', 'currency', 'landed cost for the quantity (USD)', 'link'].map(
       (name) => `${label} ${name}`,
     );
 
   return csvResponse(
     [
-      ['Line', 'Part', 'Quantity', ...headings('Best match'), ...headings('Alternative')],
+      ['Line', 'Part', 'Description', 'Quantity', ...headings('Best match'), ...headings('Alternative')],
       ...lines.map((line) => [
         line.position + 1,
         line.part,
+        line.description,
         line.quantity,
-        ...columns(line.result?.best, line.quantity),
-        ...columns(line.result?.alternative, line.quantity),
+        ...columns(line.result?.best),
+        ...columns(line.result?.alternative),
       ]),
     ],
     `${list.name}.csv`,
   );
-}
-
-/**
- * Landed cost for several units. Goods, duty and tax grow with quantity, while
- * shipping and clearance stay at one small-parcel estimate per line.
- */
-export function lineTotalUsd({ landed }, quantity) {
-  const extraUnits = quantity - 1;
-  const taxFactor = landed.taxIncluded ? 1 : 1 + landed.taxRate;
-  return Math.round((landed.total + extraUnits * landed.goods * (1 + landed.dutyRate) * taxFactor) * 100) / 100;
 }

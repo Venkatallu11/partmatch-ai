@@ -55,8 +55,11 @@ test('drops bot submissions without saying so', async () => {
 test('limits how many requests one visitor can send', async () => {
   const browser = visitor();
   const statuses = [];
-  for (let i = 0; i < 7; i++) statuses.push((await browser.post('/leads', REQUEST)).status);
-  assert.deepEqual(statuses, [...Array(6).fill(201), 429]);
+  for (let i = 0; i < 20; i++) statuses.push((await browser.post('/leads', REQUEST)).status);
+  assert.deepEqual(statuses, Array(20).fill(201));
+  const { status, body } = await browser.post('/leads', REQUEST);
+  assert.equal(status, 429);
+  assert.match(body.error.message, /Try again in \d+ minutes?\./);
 });
 
 test('requires the fields needed to reply', async () => {
@@ -85,10 +88,10 @@ test('the owner works a request through the pipeline, and the customer sees its 
 test('a whole parts list can be sent for a quote', async () => {
   withEnv(OWNER);
   const customer = await signedIn();
-  const { id } = (await customer.post('/lists', { name: 'Shutdown', lines: [{ part: 'SKF 6205', quantity: 3 }] })).body;
+  const { id } = (await customer.post('/lists', { name: 'Shutdown', lines: [{ part: '6205', description: 'SKF bearing', quantity: 3 }] })).body;
   assert.equal((await customer.post('/leads', { ...REQUEST, listId: id })).status, 201);
   const [lead] = (await (await admin()).get('/admin/leads')).body.leads;
-  assert.deepEqual(lead.list, { name: 'Shutdown', lines: [{ part: 'SKF 6205', quantity: 3 }] });
+  assert.deepEqual(lead.list, { name: 'Shutdown', lines: [{ part: '6205', description: 'SKF bearing', quantity: 3 }] });
 });
 
 test('admin pages are closed to everyone else', async () => {
@@ -109,7 +112,8 @@ test('admin overview, users and setup report real data without leaking secrets',
   assert.equal(body.totals.users, 2);
   assert.equal(body.totals.open_leads, 1);
   assert.equal(body.days.length, 30);
-  assert.equal((await owner.get('/admin/users')).body.users.length, 2);
+  const { users } = (await owner.get('/admin/users')).body;
+  assert.deepEqual(users.map(({ plan, admin }) => [plan, admin]).sort(), [['business', true], ['pro', false]]);
 
   const setup = await owner.get('/admin/setup');
   assert.equal(setup.body.checks.find(({ name }) => name === 'Google Shopping search').ready, true);

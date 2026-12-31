@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lineTotalUsd } from '../server/lists.js';
-import { landedCost } from '../server/search/landed.js';
+import { landedCost, TAX_RATES } from '../server/search/landed.js';
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.006, `${actual} is not ${expected}`);
 
@@ -66,14 +65,13 @@ test('says so when a country has no duty data', () => {
   near(cost.dutyRate, 0.05);
 });
 
-test('quantity multiplies goods, duty and tax but not shipping', () => {
-  const landed = landedCost({ goodsUsd: 10, from: 'CN', to: 'US', category: 'general' });
-  const ten = landedCost({ goodsUsd: 100, from: 'CN', to: 'US', category: 'general' });
-  near(lineTotalUsd({ landed }, 10), ten.total);
-  near(lineTotalUsd({ landed }, 1), landed.total);
-});
-
-test('cheap parts keep their precision when multiplied', () => {
-  const landed = landedCost({ goodsUsd: 0.0123, from: 'GB', to: 'GB', shippingUsd: 0 });
-  near(lineTotalUsd({ landed }, 10_000), 123);
+test('the lines of every breakdown add up to its total', () => {
+  for (const to of Object.keys(TAX_RATES.local_tax)) {
+    for (const from of ['CN', 'IN', 'DE', 'US']) {
+      for (const goodsUsd of [0.0123, 3.335, 47.777, 12_345.678]) {
+        const { goods, shipping, duty, clearance, tax, total } = landedCost({ goodsUsd, from, to, category: 'seals' });
+        assert.equal(Math.round((goods + shipping + duty + clearance + tax) * 100) / 100, total);
+      }
+    }
+  }
 });

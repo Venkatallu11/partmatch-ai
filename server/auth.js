@@ -120,6 +120,7 @@ async function describeUser(user) {
     emailVerified: Boolean(user.email_verified_at),
     admin: isAdmin(user),
     plan: plan.id,
+    limits: plan,
     subscription: user.stripe_subscription_id
       ? {
           status: user.subscription_status,
@@ -148,7 +149,7 @@ export async function signUp(ctx) {
   const name = textField(body, 'name', { label: 'Name', min: 1, max: 100 });
   const company = textField(body, 'company', { label: 'Company', max: 120 });
   const password = passwordField(body);
-  await throttle('signup', ctx.visitor, 5, 3600);
+  await throttle('signup', ctx.visitor, 20, 3600); // offices often share one address
 
   const user = await one(
     `insert into users (email, name, company, password_hash) values ($1, $2, $3, $4)
