@@ -1,21 +1,17 @@
+import { LIMIT_REACHED } from '../public/js/shared/plans.js';
+import { buyerCurrency, cheapestOffer, offerSnapshot } from '../public/js/shared/rank.js';
 import { config } from './config.js';
 import { chosenCountry } from './countries.js';
 import { one, query } from './db.js';
 import { sendEmail } from './email.js';
 import { HttpError } from './http.js';
-import { offerSnapshot } from './lists.js';
 import { planFor } from './plans.js';
-import { buyerCurrency, searchOffers } from './search/engine.js';
+import { searchOffers } from './search/engine.js';
 import { exchangeRates } from './search/rates.js';
 import { textField, uuidParam } from './validate.js';
 
 const DAYS_BETWEEN_CHECKS = 7;
 const NOTIFY_DROP = 0.05; // tell people about drops of 5% or more
-
-/** Both branches count, so the cheapest route to the same part is tracked. */
-function cheapestOffer({ best, alternative }) {
-  return [best, alternative].filter(Boolean).sort((a, b) => a.landed.total - b.landed.total)[0] ?? null;
-}
 
 async function recordPrice(savedPartId, found) {
   const offer = cheapestOffer(found);
@@ -71,11 +67,7 @@ export async function savePart(ctx) {
     country,
   ]);
   if (existing) return { id: existing.id };
-  if (count >= plan.savedParts) {
-    throw new HttpError(402, 'plan_limit', `Your plan includes ${plan.savedParts} saved parts. Remove one or upgrade.`, {
-      signedIn: true,
-    });
-  }
+  if (count >= plan.savedParts) throw new HttpError(402, 'plan_limit', LIMIT_REACHED.savedParts(plan), { signedIn: true });
 
   const found = await searchOffers({ text, buyerCountry: country, who: ctx });
   const saved = await one(
@@ -100,18 +92,11 @@ export async function setWatch(ctx) {
   const part = await ownSaved(ctx);
   const watch = (await ctx.json()).watch === true;
   if (watch && !part.watch) {
-    const { priceWatches } = planFor(ctx.user);
+    const plan = planFor(ctx.user);
     const { count } = await one('select count(*)::int as count from saved_parts where user_id = $1 and watch', [
       ctx.user.id,
     ]);
-    if (count >= priceWatches) {
-      throw new HttpError(
-        402,
-        'plan_limit',
-        priceWatches ? `Your plan includes ${priceWatches} price watches.` : 'Price watch is part of the Pro plan.',
-        { signedIn: true },
-      );
-    }
+    if (count >= plan.priceWatches) throw new HttpError(402, 'plan_limit', LIMIT_REACHED.priceWatches(plan), { signedIn: true });
   }
   await query('update saved_parts set watch = $2 where id = $1', [part.id, watch]);
   return { ok: true };

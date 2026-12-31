@@ -5,15 +5,14 @@ import { query as sql } from '../db.js';
 import { HttpError } from '../http.js';
 import { chargeSearch, reserveUpstreamCalls } from '../limits.js';
 import { planFor } from '../plans.js';
-import { demoOffers } from './demo.js';
-import { landedCost } from './landed.js';
-import { BUYER_COUNTRIES, MARKETS, typicalDelivery } from './markets.js';
-import { toUsd } from './money.js';
-import { analysePart, classifyMatch } from './parts.js';
+import { MARKETS } from '../../public/js/shared/markets.js';
+import { analysePart } from '../../public/js/shared/parts.js';
+import { buyerCurrency, rankOffers } from '../../public/js/shared/rank.js';
+import { sampleSearch } from '../../public/js/shared/samples.js';
 import { runRequests } from './providers.js';
 import { exchangeRates } from './rates.js';
 
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const HOUR = 3600;
 
 /** The upstream requests one search needs. Each Google one costs API credit. */
@@ -55,17 +54,6 @@ function removeDuplicates(offers) {
   });
 }
 
-function sampleSearch(text, part) {
-  const offers = demoOffers(text, part);
-  const markets = Object.fromEntries(
-    MARKETS.map(({ country }) => [
-      country,
-      { offers: offers.filter((offer) => offer.market === country).length, failed: false },
-    ]),
-  );
-  return { offers, markets, upstreamCalls: 0 };
-}
-
 async function liveSearch(text, part, buyerCountry, { paying }) {
   const requests = planRequests(text, part, buyerCountry);
   const upstreamCalls = requests.filter(({ provider }) => provider === 'google').length;
@@ -86,79 +74,13 @@ async function liveSearch(text, part, buyerCountry, { paying }) {
 async function fetchOffers(text, part, buyerCountry, who) {
   const undoCharge = who ? await chargeSearch(who) : null;
   try {
-    if (config.demoMode) return sampleSearch(text, part);
+    if (config.demoMode) return { ...sampleSearch(text, part), upstreamCalls: 0 };
     const paying = !who || planFor(who.user).id !== 'free';
     return await liveSearch(text, part, buyerCountry, { paying });
   } catch (error) {
     await undoCharge?.();
     throw error;
   }
-}
-
-function priceOffer(offer, { text, part, buyerCountry, quantity, rates }) {
-  const unitUsd = offer.price ? toUsd(offer.price, rates) : null;
-  const shippingUsd =
-    offer.localShipping && offer.shipsFrom === buyerCountry ? toUsd(offer.localShipping, rates) : null;
-  return {
-    id: createHash('sha256').update(offer.link).digest('hex').slice(0, 12),
-    title: offer.title,
-    seller: offer.seller,
-    link: offer.link,
-    image: offer.image,
-    market: offer.market,
-    shipsFrom: offer.shipsFrom,
-    price: offer.price,
-    condition: offer.condition,
-    delivery: offer.delivery,
-    stars: offer.stars,
-    reviews: offer.reviews,
-    match: classifyMatch({ part, query: text, title: offer.title, fromAlternativeSearch: offer.alternative }),
-    days: typicalDelivery(offer.shipsFrom, buyerCountry),
-    landed: unitUsd
-      ? landedCost({
-          goodsUsd: unitUsd * quantity,
-          from: offer.shipsFrom,
-          to: buyerCountry,
-          category: part.category,
-          shippingUsd,
-        })
-      : null,
-  };
-}
-
-const MATCH_ORDER = { exact: 0, alternative: 1, check: 2, other: 3 };
-
-/** Best matches first, then the lowest cost to the buyer's door. */
-function compareOffers(a, b) {
-  return (
-    MATCH_ORDER[a.match] - MATCH_ORDER[b.match] || (a.landed?.total ?? Infinity) - (b.landed?.total ?? Infinity)
-  );
-}
-
-const isNew = (offer) => !offer.condition || /^new\b/i.test(offer.condition);
-
-/** Picks from offers already sorted by compareOffers. Used items are never the headline price. */
-function pickHighlights(offers, part) {
-  const cheapest = (match) => offers.find((offer) => offer.match === match && offer.landed && isNew(offer)) ?? null;
-  if (!part.partNumber) return { best: cheapest('check'), alternative: null, saving: null };
-
-  const best = cheapest('exact');
-  const alternative = cheapest('alternative');
-  // Only ever compares two real offers from this search.
-  const saving =
-    best && alternative && alternative.landed.total < best.landed.total
-      ? {
-          usd: Math.round((best.landed.total - alternative.landed.total) * 100) / 100,
-          percent: Math.round((1 - alternative.landed.total / best.landed.total) * 100),
-        }
-      : null;
-  return { best, alternative, saving };
-}
-
-/** The currency totals are shown in for a buyer country, and its rate. */
-export function buyerCurrency(country, { rates, asOf }) {
-  const [, code] = BUYER_COUNTRIES[country];
-  return { code, perUsd: rates[code], asOf };
 }
 
 /**
@@ -191,11 +113,9 @@ export async function searchOffers({ text, buyerCountry, quantity = 1, who = nul
   }
 
   const exchange = await exchangeRates();
-  const offers = found.offers
-    .map((offer) => priceOffer(offer, { text, part, buyerCountry, quantity, rates: exchange.rates }))
-    .sort(compareOffers);
+  const ranking = rankOffers(found.offers, { text, part, country: buyerCountry, quantity, rates: exchange.rates });
 
-  if (who) await logSearch({ user: who.user, text, part, buyerCountry, offers, found, cached });
+  if (who) await logSearch({ user: who.user, text, part, buyerCountry, offers: ranking.offers, found, cached });
 
   return {
     query: text,
@@ -203,9 +123,8 @@ export async function searchOffers({ text, buyerCountry, quantity = 1, who = nul
     country: buyerCountry,
     quantity,
     currency: buyerCurrency(buyerCountry, exchange),
-    offers,
+    ...ranking,
     markets: found.markets,
-    ...pickHighlights(offers, part),
     fetchedAt: found.fetchedAt,
     cached,
     demo: config.demoMode,

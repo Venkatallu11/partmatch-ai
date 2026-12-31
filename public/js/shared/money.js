@@ -69,6 +69,25 @@ export function parsePrice(text, marketCurrency) {
   return amount > 0 && amount < 1e8 ? { amount, currency } : null;
 }
 
+// From late December 2026, mostly the Federal Reserve's H.10 release. Used when live
+// rates are not to be had. Results then say that they are approximate.
+export const APPROXIMATE_RATES = {
+  USD: 1, INR: 92.84, CNY: 6.68, GBP: 0.781, EUR: 0.934, AED: 3.6725, JPY: 161.8, AUD: 1.533,
+  CAD: 1.434, SGD: 1.298, ZAR: 17.71, BRL: 5.65, MXN: 19.85, SAR: 3.75, MYR: 4.156, THB: 33.91,
+  IDR: 18460, NGN: 1397, KES: 130.3, EGP: 54.3, NZD: 1.853, PHP: 64.3, PLN: 4.14, SEK: 10.48,
+  DKK: 6.98, HKD: 7.84,
+};
+
+// One unit of these is worth a few US cents at most, so costs are given in whole units.
+const WHOLE_UNITS = new Set(['INR', 'JPY', 'THB', 'IDR', 'NGN', 'KES', 'EGP', 'PHP', 'ZAR', 'MXN', 'SEK']);
+export const decimalsOf = (currency) => (WHOLE_UNITS.has(currency) ? 0 : 2);
+
+/** Rounds US dollars to an amount the currency can show, so costs shown in it add up exactly. */
+export function roundingIn({ code, perUsd }) {
+  const steps = perUsd * 10 ** decimalsOf(code);
+  return (usd) => Math.round(usd * steps) / steps;
+}
+
 /** Rates are units of each currency per US dollar. */
 export function toUsd({ amount, currency }, rates) {
   const rate = currency === 'USD' ? 1 : rates[currency];

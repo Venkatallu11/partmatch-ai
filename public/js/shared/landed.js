@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { BUYER_COUNTRIES, EU } from './markets.js';
-
-export const TAX_RATES = JSON.parse(readFileSync(new URL('../../tax-rates.json', import.meta.url), 'utf8'));
+import { TAX_RATES } from './tax-rates.js';
 
 // Shops quote prices without sales tax here. Everywhere else the listed price
 // already includes VAT or GST (Google's rule for merchants).
@@ -30,9 +28,10 @@ function shippingEstimate(from, to) {
 /**
  * Estimated cost of getting goods to the buyer, in US dollars. `goodsUsd` is
  * the price of the whole order; shipping and clearance are one small parcel's.
- * Assumes the goods were made in the country they ship from.
+ * Assumes the goods were made in the country they ship from. `round` makes every
+ * line an amount the buyer's currency can show.
  */
-export function landedCost({ goodsUsd, from, to, category = 'general', shippingUsd = null }) {
+export function landedCost({ goodsUsd, from, to, category = 'general', shippingUsd = null, round = cents }) {
   const sameTaxArea = from === to || (EU.has(from) && EU.has(to));
   const shipping = shippingUsd ?? shippingEstimate(from, to);
   const tax = TAX_RATES.local_tax[to];
@@ -43,11 +42,11 @@ export function landedCost({ goodsUsd, from, to, category = 'general', shippingU
   const taxUsd = taxIncluded || !tax ? 0 : tax.rate * (goodsUsd + shipping + dutyUsd);
 
   const lines = {
-    goods: cents(goodsUsd),
-    shipping: cents(shipping),
-    duty: cents(dutyUsd),
-    clearance: sameTaxArea ? 0 : TAX_RATES.clearance_fee_usd,
-    tax: cents(taxUsd),
+    goods: round(goodsUsd),
+    shipping: round(shipping),
+    duty: round(dutyUsd),
+    clearance: sameTaxArea ? 0 : round(TAX_RATES.clearance_fee_usd),
+    tax: round(taxUsd),
   };
   return {
     ...lines,
@@ -60,10 +59,10 @@ export function landedCost({ goodsUsd, from, to, category = 'general', shippingU
     taxIncluded,
     crossBorder: !sameTaxArea,
     // The rounded lines, so the breakdown a buyer sees always adds up.
-    total: cents(Object.values(lines).reduce((sum, value) => sum + value, 0)),
+    total: round(Object.values(lines).reduce((sum, value) => sum + value, 0)),
   };
 }
 
 for (const country of Object.keys(BUYER_COUNTRIES)) {
-  if (!TAX_RATES.local_tax[country]) throw new Error(`tax-rates.json has no local_tax entry for ${country}`);
+  if (!TAX_RATES.local_tax[country]) throw new Error(`tax-rates.js has no local_tax entry for ${country}`);
 }

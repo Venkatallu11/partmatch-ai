@@ -1,9 +1,12 @@
+import { csvName, listRows, toCsv } from '../public/js/shared/csv.js';
+import { lineSearch } from '../public/js/shared/parts.js';
+import { LIMIT_REACHED } from '../public/js/shared/plans.js';
+import { lineResult } from '../public/js/shared/rank.js';
 import { chosenCountry } from './countries.js';
 import { one, query, transaction } from './db.js';
 import { HttpError } from './http.js';
 import { planFor } from './plans.js';
 import { searchOffers } from './search/engine.js';
-import { analysePart } from './search/parts.js';
 import { quantityField, textField, uuidParam } from './validate.js';
 
 // Lines are priced a few at a time so one request always finishes quickly.
@@ -21,22 +24,11 @@ async function ownList(ctx) {
   return list;
 }
 
-/**
- * What to search for on a line. A part number alone is often ambiguous, so the
- * maker is added when the description names one. "for" introduces the machine a
- * part goes into, which is not its maker.
- */
-function searchText({ part, description }) {
-  if (!description || analysePart(part).brandTyped) return part;
-  const { brand, brandTyped } = analysePart(description.replace(/\bfor\b.*/i, ''));
-  return brandTyped ? `${brand} ${part}` : part;
-}
-
 const describeLine = ({ id, part, description, quantity, result }) => ({
   id,
   part,
   description,
-  query: searchText({ part, description }),
+  query: lineSearch({ part, description }),
   quantity,
   result,
 });
@@ -46,7 +38,7 @@ function readLines(body, plan) {
     throw new HttpError(400, 'invalid', 'Add at least one part to the list.', { field: 'lines' });
   }
   if (body.lines.length > plan.linesPerList) {
-    throw planLimit(`Your plan allows ${plan.linesPerList} lines per list. This one has ${body.lines.length}.`);
+    throw planLimit(LIMIT_REACHED.linesPerList(plan, body.lines.length));
   }
   return body.lines.map((line, index) => {
     if (!line || typeof line !== 'object') throw new HttpError(400, 'invalid', `Line ${index + 1} is not valid.`);
@@ -64,13 +56,7 @@ export async function createList(ctx) {
   const lines = readLines(body, plan);
 
   const { count } = await one('select count(*)::int as count from parts_lists where user_id = $1', [ctx.user.id]);
-  if (count >= plan.lists) {
-    throw planLimit(
-      plan.lists === 1
-        ? 'Your plan includes one parts list. Delete it or upgrade to add another.'
-        : `Your plan includes ${plan.lists} parts lists. Delete one to add another.`,
-    );
-  }
+  if (count >= plan.lists) throw planLimit(LIMIT_REACHED.lists(plan));
 
   const id = await transaction(async (run) => {
     const [list] = await run('insert into parts_lists (user_id, name, country) values ($1, $2, $3) returning id', [
@@ -120,39 +106,16 @@ export async function deleteList(ctx) {
   return { ok: true };
 }
 
-/** The parts of an offer worth keeping once the search result is gone. */
-export function offerSnapshot(offer) {
-  return (
-    offer && {
-      title: offer.title,
-      seller: offer.seller,
-      link: offer.link,
-      shipsFrom: offer.shipsFrom,
-      match: offer.match,
-      price: offer.price,
-      days: offer.days,
-      landed: offer.landed,
-    }
-  );
-}
-
 async function priceLine(ctx, list, line) {
   const found = await searchOffers({
-    text: searchText(line),
+    text: lineSearch(line),
     buyerCountry: list.country,
     quantity: line.quantity,
     who: ctx,
   });
-  const result = {
-    best: offerSnapshot(found.best),
-    alternative: offerSnapshot(found.alternative),
-    offers: found.offers.length,
-    currency: found.currency,
-    demo: found.demo,
-  };
   return one('update parts_list_lines set result = $2::jsonb, priced_at = now() where id = $1 returning *', [
     line.id,
-    JSON.stringify(result),
+    JSON.stringify(lineResult(found)),
   ]);
 }
 
@@ -183,20 +146,11 @@ export async function resetPrices(ctx) {
   return { ok: true };
 }
 
-/** Quotes a CSV cell, and stops spreadsheets from running it as a formula. */
-export function csvCell(value) {
-  let text = value === null || value === undefined ? '' : String(value);
-  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-export const toCsv = (rows) => `\ufeff${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
-
-export function csvResponse(rows, filename) {
+export function csvResponse(rows, name) {
   return new Response(toCsv(rows), {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="${filename.replace(/[^\w.-]+/g, '-')}"`,
+      'content-disposition': `attachment; filename="${csvName(name)}"`,
       'cache-control': 'no-store',
     },
   });
@@ -206,28 +160,5 @@ export async function exportList(ctx) {
   if (!planFor(ctx.user).csvExport) throw planLimit('CSV export is part of the Pro plan.');
   const list = await ownList(ctx);
   const lines = await query('select * from parts_list_lines where list_id = $1 order by position', [list.id]);
-
-  const columns = (offer) =>
-    offer
-      ? [offer.title, offer.seller, offer.shipsFrom, offer.price.amount, offer.price.currency, offer.landed.total, offer.link]
-      : Array(7).fill('');
-  const headings = (label) =>
-    ['offer', 'seller', 'ships from', 'unit price', 'currency', 'landed cost for the quantity (USD)', 'link'].map(
-      (name) => `${label} ${name}`,
-    );
-
-  return csvResponse(
-    [
-      ['Line', 'Part', 'Description', 'Quantity', ...headings('Best match'), ...headings('Alternative')],
-      ...lines.map((line) => [
-        line.position + 1,
-        line.part,
-        line.description,
-        line.quantity,
-        ...columns(line.result?.best),
-        ...columns(line.result?.alternative),
-      ]),
-    ],
-    `${list.name}.csv`,
-  );
+  return csvResponse(listRows(lines), list.name);
 }

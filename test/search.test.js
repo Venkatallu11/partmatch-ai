@@ -66,6 +66,30 @@ test('picks the cheapest seller for the quantity, not for one unit', async () =>
   }
 });
 
+test('explains a low price tag that costs more at the door', async () => {
+  withEnv({ SERPER_API_KEY: 'test-key' });
+  const offers = (china, home) => [
+    RATES,
+    google({
+      cn: () => [shoppingResult('SKF 6205-2RS bearing', china)],
+      us: () => [shoppingResult('SKF 6205-2RS bearing', home)],
+    }),
+  ];
+  mockNetwork(offers('¥140.00', '$30.00')); // 140 yuan is $20
+  const { best, priceTag } = (await visitor().post('/search', { query: 'SKF 6205-2RS bearing' })).body;
+  assert.equal(best.shipsFrom, 'US');
+  assert.equal(priceTag.offer.shipsFrom, 'CN');
+  assert.equal(priceTag.extraUsd, Math.round((priceTag.offer.landed.total - best.landed.total) * 100) / 100);
+  assert.ok(priceTag.extraUsd > 0);
+
+  // Nothing to explain when the lowest price tag also wins at the door.
+  await clearData();
+  mockNetwork(offers('¥350.00', '$30.00'));
+  const plain = (await visitor().post('/search', { query: 'SKF 6205-2RS bearing' })).body;
+  assert.equal(plain.best.shipsFrom, 'US');
+  assert.equal(plain.priceTag, null);
+});
+
 test('reports a saving only between two real offers', async () => {
   withEnv({ SERPER_API_KEY: 'test-key' });
   const offers = [shoppingResult('Donaldson P553000 filter', '$50.00')];

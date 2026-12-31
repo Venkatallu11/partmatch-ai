@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePrice, toUsd } from '../server/search/money.js';
+import { parsePrice, toUsd } from '../public/js/shared/money.js';
 
 const cases = [
   // text, market currency, amount, currency

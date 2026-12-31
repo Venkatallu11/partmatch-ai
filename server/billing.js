@@ -3,7 +3,7 @@ import { readCache, writeCache } from './cache.js';
 import { config } from './config.js';
 import { one, query } from './db.js';
 import { HttpError, readBody } from './http.js';
-import { PLANS } from './plans.js';
+import { PLANS } from '../public/js/shared/plans.js';
 import { choiceField } from './validate.js';
 
 const PAID_PLANS = ['pro', 'business'];

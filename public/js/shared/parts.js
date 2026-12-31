@@ -81,19 +81,26 @@ const SPECIFICATION = [
   /^\d+[.,/]\d+$/,
 ];
 
+// The same, with a space before the unit: "1440 rpm", "2360 mm". Single letters are
+// left out, because they are also suffixes of part numbers, as in "30205 A".
+const UNIT =
+  /^(mm|cm|inch(es)?|ft|bar|mpa|kpa|psi|kw|hp|watts?|kva|vdc|vac|volts?|amps?|ma|hz|rpm|r\/min|kg|lbs?|oz|lit(er|re)s?|ml|cc|lpm|l\/min|gpm|nm|tons?|tonnes?|pcs|pieces|teeth|poles?|micron|µm)\b/i;
+
 const isBareYear = (token) => /^(19[5-9]\d|20[0-4]\d)$/.test(token);
 
 const compact = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function findPartNumber(query, { bearingContext }) {
   let best = null;
-  for (const raw of query.split(/[\s,;()[\]]+/)) {
+  const words = query.split(/[\s,;()[\]]+/);
+  for (const [index, raw] of words.entries()) {
     const token = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9"”]+$/g, '');
     const digits = token.replace(/\D/g, '').length;
     if (digits < 3 || compact(token).length < 4 || token.length > 30) continue;
     if (!/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(token)) continue;
     if (SPECIFICATION.some((pattern) => pattern.test(token))) continue;
     if (isBareYear(token) && !bearingContext) continue;
+    if (/^[\d.]+$/.test(token) && UNIT.test(words[index + 1] ?? '')) continue;
     // Longer tokens that mix letters or separators in are the likelier part number.
     const score = digits + (/[A-Za-z]/.test(token) ? 2 : 0) + (/[-/.]/.test(token) ? 1 : 0);
     if (!best || score > best.score) best = { token, score };
@@ -121,6 +128,17 @@ export function analysePart(query) {
   };
 }
 
+/**
+ * What to search for on a line of a parts list. A part number alone is often ambiguous, so the
+ * maker is added when the description names one. "for" introduces the machine a
+ * part goes into, which is not its maker.
+ */
+export function lineSearch({ part, description }) {
+  if (!description || analysePart(part).brandTyped) return part;
+  const { brand, brandTyped } = analysePart(description.replace(/\bfor\b.*/i, ''));
+  return brandTyped ? `${brand} ${part}` : part;
+}
+
 // ── Matching offers against the request ─────────────────────────────────────
 
 const ALTERNATIVE_WORDS =
@@ -131,13 +149,18 @@ const STOP_WORDS = new Set([
   'part', 'parts', 'spare', 'spares', 'no', 'number', 'new', 'oem', 'type', 'size',
 ]);
 
-/** Every run of up to four neighbouring words, joined: "P55 3000" -> "p553000". */
-function joinedRuns(text) {
-  const words = text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+const wordsOf = (text) => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+
+/** How many words of a title can make up one number: one more than in the request, and at least four. */
+const longestRun = (query) => Math.max(4, ...query.split(/\s+/).map((word) => wordsOf(word).length + 1));
+
+/** Every run of neighbouring words, joined: "P55 3000" -> "p553000". */
+function joinedRuns(text, longest) {
+  const words = wordsOf(text);
   const runs = new Set();
   for (let start = 0; start < words.length; start++) {
     let run = '';
-    for (let end = start; end < Math.min(start + 4, words.length); end++) {
+    for (let end = start; end < Math.min(start + longest, words.length); end++) {
       run += words[end];
       runs.add(run);
     }
@@ -149,7 +172,7 @@ const singular = (word) => (word.length > 3 ? word.replace(/s$/, '') : word);
 
 /** Share of the request (0 to 1) found in a title. Sizes and codes count double. */
 export function relevance(query, title) {
-  const runs = joinedRuns(title);
+  const runs = joinedRuns(title, longestRun(query));
   const singulars = new Set([...runs].map(singular));
   let total = 0;
   let found = 0;
@@ -175,7 +198,7 @@ export function classifyMatch({ part, query, title, fromAlternativeSearch = fals
   if (!part.partNumber) return score >= 0.6 ? 'check' : 'other';
 
   const wanted = compact(part.partNumber);
-  const runs = joinedRuns(title);
+  const runs = joinedRuns(title, longestRun(part.partNumber));
   const listed = runs.has(wanted);
   const soldAsAlternative = ALTERNATIVE_WORDS.test(title);
   if (listed) return soldAsAlternative ? 'alternative' : 'exact';

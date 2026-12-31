@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { landedCost, TAX_RATES } from '../server/search/landed.js';
+import { landedCost } from '../public/js/shared/landed.js';
+import { roundingIn } from '../public/js/shared/money.js';
+import { TAX_RATES } from '../public/js/shared/tax-rates.js';
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.006, `${actual} is not ${expected}`);
 
@@ -74,4 +76,22 @@ test('the lines of every breakdown add up to its total', () => {
       }
     }
   }
+});
+
+test('gives every line in an amount the buyer\'s currency can show, so they add up', () => {
+  for (const [code, perUsd, step] of [['INR', 92.84, 1], ['JPY', 161.8, 1], ['EUR', 0.934, 0.01], ['USD', 1, 0.01]]) {
+    const round = roundingIn({ code, perUsd });
+    for (const goodsUsd of [0.37, 9.99, 62.2147, 5776 / 92.84, 1234.56]) {
+      const cost = landedCost({ goodsUsd, from: 'CN', to: 'IN', category: 'bearings', round });
+      const shown = [cost.goods, cost.shipping, cost.duty, cost.clearance, cost.tax, cost.total].map((usd) => (usd * perUsd) / step);
+      for (const amount of shown) assert.ok(Math.abs(amount - Math.round(amount)) < 1e-6, `${amount} is not a whole amount in ${code}`);
+      const total = shown.pop();
+      assert.equal(shown.reduce((sum, amount) => sum + Math.round(amount), 0), Math.round(total));
+    }
+  }
+});
+
+test('keeps a price in the buyer\'s own currency as the shop lists it', () => {
+  const round = roundingIn({ code: 'INR', perUsd: 92.84 });
+  assert.equal(Math.round(landedCost({ goodsUsd: 5776 / 92.84, from: 'IN', to: 'IN', shippingUsd: 0, round }).total * 92.84 * 100) / 100, 5776);
 });

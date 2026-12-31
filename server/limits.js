@@ -2,7 +2,8 @@ import { createHash, createHmac } from 'node:crypto';
 import { config } from './config.js';
 import { one, query } from './db.js';
 import { HttpError } from './http.js';
-import { planFor, VISITOR_SEARCHES_PER_DAY } from './plans.js';
+import { VISITOR_SEARCHES_PER_DAY } from '../public/js/shared/plans.js';
+import { planFor } from './plans.js';
 
 export const currentMonth = (now = new Date()) => now.toISOString().slice(0, 7);
 export const currentDay = (now = new Date()) => now.toISOString().slice(0, 10);

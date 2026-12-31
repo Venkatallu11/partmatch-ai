@@ -1,7 +1,7 @@
 import { writeCache } from '../cache.js';
 import { config } from '../config.js';
-import { ebaySite } from './markets.js';
-import { parsePrice } from './money.js';
+import { ebaySite } from '../../public/js/shared/markets.js';
+import { parsePrice } from '../../public/js/shared/money.js';
 
 const TIMEOUT_MS = 9_000;
 

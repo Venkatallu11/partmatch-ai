@@ -3,7 +3,7 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": { "maxDuration": 60, "includeFiles": "tax-rates.json" }
+    "api/index.js": { "maxDuration": 60 }
   },
   "crons": [{ "path": "/api/cron/price-watch", "schedule": "17 6 * * *" }],
   "rewrites": [

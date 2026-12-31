@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { one, query } from '../server/db.js';
-import { csvCell } from '../server/lists.js';
+import { csvCell } from '../public/js/shared/csv.js';
 import { clearData, mockNetwork, RATES, signedIn, visitor, withEnv } from './helpers.js';
 
 beforeEach(clearData);

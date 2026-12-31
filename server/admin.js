@@ -1,8 +1,9 @@
+import { leadRows } from '../public/js/shared/csv.js';
+import { LEAD_STATUSES, URGENCIES } from '../public/js/shared/quotes.js';
 import { readCache } from './cache.js';
 import { config } from './config.js';
 import { one, query } from './db.js';
 import { HttpError } from './http.js';
-import { LEAD_STATUSES, URGENCIES } from './leads.js';
 import { currentDay, currentMonth, used } from './limits.js';
 import { csvResponse } from './lists.js';
 import { isAdmin, planFor } from './plans.js';
@@ -106,29 +107,28 @@ const LEAD_SELECT = `
      from parts_list_lines n where n.list_id = l.list_id) as list_lines
   from leads l left join parts_lists p on p.id = l.list_id`;
 
+const describeLead = (lead) => ({
+  id: lead.id,
+  ref: lead.ref,
+  name: lead.name,
+  email: lead.email,
+  company: lead.company,
+  phone: lead.phone,
+  part: lead.part,
+  quantity: lead.quantity,
+  urgency: lead.urgency,
+  urgencyLabel: URGENCIES[lead.urgency],
+  notes: lead.notes,
+  country: lead.country,
+  status: lead.status,
+  internalNote: lead.internal_note,
+  createdAt: lead.created_at,
+  list: lead.list_name ? { name: lead.list_name, lines: lead.list_lines ?? [] } : null,
+});
+
 export async function adminLeads() {
   const leads = await query(`${LEAD_SELECT} order by l.created_at desc limit 500`);
-  return {
-    statuses: LEAD_STATUSES,
-    leads: leads.map((lead) => ({
-      id: lead.id,
-      ref: lead.ref,
-      name: lead.name,
-      email: lead.email,
-      company: lead.company,
-      phone: lead.phone,
-      part: lead.part,
-      quantity: lead.quantity,
-      urgency: lead.urgency,
-      urgencyLabel: URGENCIES[lead.urgency],
-      notes: lead.notes,
-      country: lead.country,
-      status: lead.status,
-      internalNote: lead.internal_note,
-      createdAt: lead.created_at,
-      list: lead.list_name ? { name: lead.list_name, lines: lead.list_lines ?? [] } : null,
-    })),
-  };
+  return { statuses: LEAD_STATUSES, leads: leads.map(describeLead) };
 }
 
 export async function updateLead(ctx) {
@@ -145,27 +145,7 @@ export async function updateLead(ctx) {
 
 export async function exportLeads() {
   const leads = await query('select * from leads order by created_at desc');
-  return csvResponse(
-    [
-      ['Reference', 'Date', 'Status', 'Part', 'Quantity', 'Urgency', 'Deliver to', 'Name', 'Company', 'Email', 'Phone', 'Notes', 'Internal note'],
-      ...leads.map((lead) => [
-        lead.ref,
-        lead.created_at.toISOString().slice(0, 10),
-        lead.status,
-        lead.part,
-        lead.quantity,
-        URGENCIES[lead.urgency],
-        lead.country,
-        lead.name,
-        lead.company,
-        lead.email,
-        lead.phone,
-        lead.notes,
-        lead.internal_note,
-      ]),
-    ],
-    `quote-requests-${currentDay()}.csv`,
-  );
+  return csvResponse(leadRows(leads.map(describeLead)), `quote-requests-${currentDay()}`);
 }
 
 export async function adminUsers() {

@@ -1,5 +1,5 @@
 import { HttpError } from './http.js';
-import { DEFAULT_COUNTRY, isBuyerCountry } from './search/markets.js';
+import { DEFAULT_COUNTRY, isBuyerCountry } from '../public/js/shared/markets.js';
 
 /** The visitor's country from Vercel's location header, if we serve it. */
 export function detectCountry(request) {

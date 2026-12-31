@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { newRef, URGENCIES } from '../public/js/shared/quotes.js';
 import { config } from './config.js';
 import { chosenCountry } from './countries.js';
 import { one, query } from './db.js';
@@ -6,13 +6,6 @@ import { sendEmail } from './email.js';
 import { HttpError } from './http.js';
 import { throttle } from './limits.js';
 import { choiceField, emailField, textField, uuidParam } from './validate.js';
-
-export const URGENCIES = { standard: 'Standard', urgent: 'Urgent, within a week', emergency: 'Machine down' };
-export const LEAD_STATUSES = ['new', 'contacted', 'quoted', 'won', 'lost'];
-
-// No 0/O or 1/I/L, so a reference can be read out over the phone.
-const REF_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const newRef = () => `PM-${Array.from({ length: 8 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join('')}`;
 
 export async function createLead(ctx) {
   if (!config.quotesReady) {

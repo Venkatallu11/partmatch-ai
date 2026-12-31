@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analysePart, classifyMatch } from '../server/search/parts.js';
+import { analysePart, classifyMatch } from '../public/js/shared/parts.js';
 
 const numbers = [
   ['Atlas Copco 57788856', '57788856', 'Atlas Copco'],
@@ -8,6 +8,10 @@ const numbers = [
   ['P553000', 'P553000', 'Donaldson'],
   ['JCB 332/C4803 seal kit', '332/C4803', 'JCB'],
   ['332/C4803', '332/C4803', 'JCB'],
+  ['three-phase motor 1.5 kW 1440 rpm 90L', null, null],
+  ['conveyor belt 2360 mm', null, null],
+  ['SKF 6205 in stock', '6205', 'SKF'],
+  ['Timken 30205 A', '30205', 'Timken'],
   ['1R-0750', '1R-0750', 'Caterpillar'],
   ['SKF 6205-2RS bearing', '6205-2RS', 'SKF'],
   ['6205 deep groove ball bearing NSK', '6205', 'NSK'],
@@ -67,6 +71,17 @@ test('matches a part number however the seller punctuates it', () => {
   for (const title of ['Donaldson P55-3000 oil filter', 'DONALDSON P553000', 'Filter P55 3000 Donaldson']) {
     assert.equal(classifyMatch({ part, query, title }), 'exact', title);
   }
+});
+
+test('matches part numbers made of many pieces', () => {
+  const query = 'Festo DSBC-50-100-PPVA-N3';
+  const part = analysePart(query);
+  const match = (title) => classifyMatch({ part, query, title });
+  assert.equal(match('Festo DSBC-50-100-PPVA-N3 pneumatic cylinder'), 'exact');
+  assert.equal(match('Festo DSBC 50 100 PPVA N 3 cylinder'), 'exact');
+  assert.equal(match('Cylinder compatible with DSBC-50-100-PPVA-N3'), 'alternative');
+  assert.equal(match('Festo DSBC-50-100-PPVA-N3T1'), 'check');
+  assert.equal(match('Festo DSBC-50-125-PPVA-N3'), 'other'); // another stroke
 });
 
 test('describes loose matches honestly when there is no part number', () => {
