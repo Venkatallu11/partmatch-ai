@@ -44,7 +44,8 @@ In Vercel, under **Settings > Environment Variables**, for Production:
 
 ## 4. Go live and check
 
-- [ ] Merge into `main`. Vercel deploys it.
+- [ ] In Vercel, open **Settings > Git** and check that this repository is connected. If it is not, connect it: otherwise changes on GitHub never reach the live site.
+- [ ] Merge into `main`. A new deployment should appear in Vercel within a minute.
 - [ ] Open `/api/health`. It should say `{"ok":true}`.
 - [ ] Search for `SKF 6205-2RS`. Offers should link to real shops.
 - [ ] Sign up with the address in `ADMIN_EMAILS` and confirm it from the email. `/admin` now opens. Its **Setup** tab shows what is still missing.

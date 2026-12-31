@@ -872,8 +872,8 @@ dialog::backdrop {
 }
 .ways {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 32px 40px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 32px;
   margin-top: 32px;
 }
 .ways p {
@@ -1495,6 +1495,7 @@ figcaption {
   margin-block: 36px 10px;
 }
 .prose p + p,
+.prose ul + p,
 .prose ul {
   margin-top: 12px;
 }
