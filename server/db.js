@@ -58,14 +58,21 @@ async function openPostgres() {
       { log: 'DATABASE_URL is not set' },
     );
   }
-  const { default: pg } = await import('pg');
+  const [{ default: pg }, { attachDatabasePool }] = await Promise.all([
+    import('pg'),
+    import('@vercel/functions/db-connections'),
+  ]);
   const pool = new pg.Pool({
     connectionString: config.databaseUrl,
     max: 5,
-    idleTimeoutMillis: 10_000,
+    idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 8_000,
   });
   pool.on('error', (error) => console.error('[db] idle connection failed:', error.message));
+  // Vercel freezes a function between visits. A connection left open would be
+  // dead by the next one and fail it, so this keeps the function awake until
+  // idle connections are closed. It does nothing outside Vercel.
+  attachDatabasePool(pool);
 
   const wrap = (client) => ({
     query: async (text, params) => (await client.query(text, params)).rows,

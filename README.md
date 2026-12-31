@@ -92,7 +92,7 @@ tax-rates.json     Duty, tax and shipping estimates
 vercel.json        Routes, security headers and the daily job
 ```
 
-It runs on Vercel with a Postgres database. The only libraries are `pg`, `stripe` and `@anthropic-ai/sdk`.
+It runs on Vercel with a Postgres database. The only libraries are `pg`, `stripe`, `@anthropic-ai/sdk` and `@vercel/functions`.
 
 ## For Suppliers
 
