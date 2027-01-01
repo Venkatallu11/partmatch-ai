@@ -87,7 +87,8 @@ test('sorts offers by how well they match', () => {
   const part = analysePart(query);
   const match = (title, fromAlternativeSearch) => classifyMatch({ part, query, title, fromAlternativeSearch });
   assert.equal(match('SKF 6205-2RS C3 deep groove'), 'exact');
-  assert.equal(match('6205 2RS sealed bearing 25x52x15'), 'exact');
+  assert.equal(match('6205 2RS sealed bearing 25x52x15'), 'alternative'); // the size is right, but it is not said to be an SKF
+  assert.equal(match('1PCS New For KOYO 6205-2RS Deep Groove Ball Bearings 25x52x15mm'), 'alternative');
   assert.equal(match('Replacement for SKF 6205-2RS bearing'), 'alternative');
   assert.equal(match('SKF 6205-2RSH'), 'check'); // same base, different suffix
   assert.equal(match('16205-2RS bearing'), 'other'); // must not match inside a longer number
@@ -121,10 +122,14 @@ test('describes loose matches honestly when there is no part number', () => {
 });
 
 // Real titles from live searches, so the rules are held to what sellers write.
+// A title can come with its price and the category it was listed in.
 const sorted = (query, titles) => {
   const part = analysePart(query);
   return Object.entries(titles).flatMap(([expected, list]) =>
-    list.map((title) => [classifyMatch({ part, query, title }), expected, title]),
+    list.map((entry) => {
+      const [title, priceUsd, kind] = [entry].flat();
+      return [classifyMatch({ part, query, title, priceUsd, kind }), expected, title];
+    }),
   );
 };
 const checkTitles = (query, titles) => {
@@ -169,6 +174,85 @@ test('tells a machine from the accessories that share its words', () => {
       'Dewalt Angle Grinder Dust Collector / Vacuum Attachment',
     ],
   });
+});
+
+test('tells a tool from its bits, its spares and its manuals', () => {
+  checkTitles('rotary hammer SDS plus', {
+    check: [
+      'Bosch GBH 2-26 DRE SDS Plus Rotary Hammer 800W 220V',
+      'Cordless Rotary Hammer SDS Plus 20V with 3 Drill Bits and Case',
+      'VEVOR SDS-Plus Rotary Hammer Drill 1" 1500W + 2 Chisels + 3 Drill Bits',
+    ],
+    other: [
+      '25PCS SDS Plus 3/16" X6" Rotary Hammer Concrete Masonry Drill Bit Carbide Tip',
+      '11PCs SDS-Plus Rotary Hammer Carbon steel Drill Bits with Storage Aluminum Case',
+      'SDS Plus Rotary Hammer Chisel Set 5 Piece',
+    ],
+  });
+  checkTitles('Makita HR2630', {
+    exact: [
+      'Makita HR2630 26mm SDS-Plus Rotary Hammer Drill 800W 240V',
+      'Makita HR2630 1" SDS+ 3-Mode Rotary Hammer w/ Depth Gauge & Case',
+    ],
+    other: [
+      'MAKITA ARMATURE ROTOR FOR HR2600 HR2610 HR2611F HR2630 HR2631F 515359-7 240V',
+      'Carbon Brushes for Makita HR2630 / HR2811FT Rotary Hammer 5x11x15.5 mm CB-325',
+      'Makita HR2630 Armature 515359-7 220V',
+    ],
+  });
+  checkTitles('Mitutoyo 500-196-30', {
+    exact: ['Mitutoyo Digital Caliper Standard 500-196-30 0-150mm 0-6 Absolute AOS Digimatic'],
+    alternative: ['For Mitu-toyo 500-196-30 0-150mm 0-6" Absolute Digital Digimatic Vernier Caliper'],
+    other: ['Caliper Wall Mount Holder for Mitutoyo Digimatic 500-196-30 150 mm in Black ABS'],
+  });
+  checkTitles('digital torque wrench 200 Nm', {
+    check: ['Digital Torque Wrench 1/2" Drive 10-200 N.m Adjustable'],
+    other: ['DISEN 1/2" Digital Torque Adapter Set (10-200 N.m / 7.4-147.5 ft-lb), Blue', 'Digital Torque Adapter 1/2 Inch Drive 10-200 Nm 7.4-147.5 Ft-Lb Accuracy Buzzer'],
+  });
+  checkTitles('roller chain 08B-1', {
+    exact: ['1.5M 08B-1 Roller Chain Drive Chain 1/2" Bent Ear Width 9.5mm +Chain Lock'],
+    other: ['10 PCS 08B-1 Chain Connector 12.7mm Pitch for #40 40H Roller Sprocket Chain'],
+  });
+});
+
+test('knows what a machine costs at the very least, and where shops file its parts', () => {
+  checkTitles('plate compactor', {
+    check: [['VEVOR Plate Compactor 6.5HP 196cc Gas Engine 4200lbs', 559, 'Walk-Behind Compactors']],
+    other: [
+      ['Multiquip Mikasa Plate Compactor Part # 050101150 - O-Ring G-115 MVH-702', 20, 'Walk-Behind Compactors'],
+      ['Clutch Assembly for Wacker Neuson 86968 5000086968 Walk Behind Plate Compactor', 135.25, 'Walk-Behind Compactors'],
+      ['WACKER VPG 155 160KB 160B PLATE COMPACTOR PARTS OPERATION & MAINTENANCE MANUAL', 15, 'Heavy Equipment Manuals & Books'],
+      ['WACKER BPU 3050A PLATE COMPACTOR PARTS CATALOG BOOK MANUAL BOOK', 180],
+      ['WACKER VPG165A VPG170A Compactor VIBRATORY Plate Owner Operator Manual Book', 180],
+    ],
+  });
+  checkTitles('welding machine inverter', {
+    check: [['MMA 200A Inverter Welding Machine ARC Stick Welder 220V', 79, 'Stick Welders']],
+    other: [
+      ['1PCS New welding machine inverter commonly used 40A 1200V FGL40N120AND', 9],
+      ['20 pieces YGW40N120F2 welding machine inverter 40A1200V', 60, 'IGBT Transistors'],
+    ],
+  });
+  checkTitles('concrete vibrator', {
+    check: [['Concrete Vibratory Screed, Vibration Tool, Vibration Leveling Machine, Portable', 124.37, 'Concrete Vibrators']],
+    other: [['100W Vibration Motor with Plug+Switch Concrete Vibration Motor Single-phase 110V', 34.54, 'Vibration Motors']],
+  });
+  // The same words in a request for a part of a machine set no least price.
+  checkTitles('plate compactor belt', { check: [['V belt for Wacker plate compactor', 12]] });
+  checkTitles('concrete mixer drum gear', { check: [['Concrete mixer drum gear ring 12 teeth', 18]] });
+  checkTitles('angle grinder carbon brush', { check: [['Carbon brush for Bosch angle grinder 5x8x15', 4]] });
+});
+
+test('reads a size with or without a space before the unit', () => {
+  const missing = (query, title) => missingSizes(query, title);
+  assert.deepEqual(missing('VFD 2.2 kW', 'VEVOR 2.2KW 3HP VFD Inverter 220V Single to 3 Phase Variable Frequency Drive'), []);
+  assert.deepEqual(missing('VFD 2.2kW', 'New Delta 2.2 kW Inverter VFD022M43B'), []);
+  assert.deepEqual(missing('VFD 2.2 kW', 'Delta VFD 22 kW inverter'), ['2.2 kW']);
+  assert.deepEqual(missing('motor 1.5 kW', 'Dayton 1.5 HP 3-Phase Motor 1750 RPM'), ['1.5 kW']);
+  assert.deepEqual(missing('torque wrench 200 Nm', 'Torque Wrench 10-200 N.m'), []);
+  assert.deepEqual(missing('three-phase motor', 'Motor 3 Ph 1 HP'), []);
+  assert.deepEqual(missing('ball valve DN50 SS316', 'DN50 ball valve 316 stainless'), []);
+  assert.deepEqual(missing('ball valve DN50 SS316', 'DN50 Ball Valve Stainless Steel 304'), ['SS316']);
 });
 
 test('does not hide an accessory from someone who wants one', () => {

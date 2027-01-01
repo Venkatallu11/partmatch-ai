@@ -12,7 +12,7 @@ import { sampleSearch } from '../../public/js/shared/samples.js';
 import { runRequests } from './providers.js';
 import { exchangeRates } from './rates.js';
 
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const HOUR = 3600;
 
 /** The upstream requests one search needs. Each Google one costs API credit. */
@@ -47,7 +47,9 @@ function summariseMarkets(outcomes) {
 export function removeDuplicates(offers) {
   const seen = new Set();
   return offers.filter((offer) => {
-    const listing = `${offer.seller}|${offer.title}|${offer.price?.amount}|${offer.price?.currency}`.toLowerCase();
+    // Some eBay sellers list one thing many times. Their names are not kept, so the delivery price stands in.
+    const from = offer.source === 'ebay' ? `${offer.shipsFrom}|${offer.shipping?.amount}|${offer.condition}` : offer.seller;
+    const listing = `${from}|${offer.title}|${offer.price?.amount}|${offer.price?.currency}`.toLowerCase();
     if (seen.has(offer.link) || seen.has(listing)) return false;
     seen.add(offer.link).add(listing);
     return true;

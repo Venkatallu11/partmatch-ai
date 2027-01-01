@@ -55,7 +55,7 @@ function priceOffer(offer, { text, part, country, quantity, rates, round }) {
     condition: offer.condition,
     stars: offer.stars,
     reviews: offer.reviews,
-    match: classifyMatch({ part, query: text, title: offer.title, fromAlternativeSearch: offer.alternative }),
+    match: classifyMatch({ part, query: text, title: offer.title, kind: offer.kind, priceUsd, fromAlternativeSearch: offer.alternative }),
     doubts: doubtsAbout(offer, { text, part, country }),
     days: offer.days ?? typicalDelivery(offer.shipsFrom, country),
     daysStated: Boolean(offer.days),

@@ -31,6 +31,7 @@ const cleanText = (value, max) =>
 // Every provider returns offers in this shape. Prices stay in the seller's currency.
 // `shipping` is what the listing states for delivery to one country, `to`; with `each`
 // it is charged per item. `days` and `condition` are null when the listing does not say.
+// `kind` is the category that the shop files the offer under, such as "Angle Grinders".
 function offer(fields) {
   const link = webUrl(fields.link);
   const title = cleanText(fields.title, 300);
@@ -66,6 +67,7 @@ async function googleShopping({ text, market, alternative }) {
         price,
         shipping: /\bfree\b/i.test(item.delivery ?? '') && price ? { amount: 0, currency: price.currency, to: market.country } : null,
         days: null,
+        kind: '',
         stars: Number(item.rating) > 0 ? Math.min(5, Number(item.rating)) : null,
         reviews: Number(item.ratingCount) || 0,
         condition: null,
@@ -183,6 +185,7 @@ async function ebayListings({ text, buyerCountry }) {
           ? { amount: Number(delivery.shippingCost.value), currency: delivery.shippingCost.currency, to: shippedTo, each: true }
           : null,
         days: shippedTo === buyerCountry ? ebayDays(delivery) : null,
+        kind: cleanText(item.categories?.[0]?.categoryName, 60), // the narrowest one comes first
         stars: null,
         reviews: 0,
         condition: ebayCondition(item),
