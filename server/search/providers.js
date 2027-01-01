@@ -104,6 +104,14 @@ function ebayWords(text) {
   return words.join(' ');
 }
 
+/** The address of a listing without the search it was found by, so it is the same every time. */
+function ebayLink({ itemAffiliateWebUrl, itemWebUrl }) {
+  if (itemAffiliateWebUrl || !URL.canParse(itemWebUrl)) return itemAffiliateWebUrl;
+  const { origin, pathname, searchParams } = new URL(itemWebUrl);
+  const version = searchParams.get('var');
+  return `${origin}${pathname}${version ? `?var=${version}` : ''}`;
+}
+
 let ebayToken = { value: '', expiresAt: 0 };
 
 async function ebayAccessToken() {
@@ -168,7 +176,7 @@ async function ebayListings({ text, buyerCountry }) {
         // eBay requires seller data to be deletable on request. Seller names are
         // left out entirely, so there is never any to delete.
         seller: positive > 0 ? `eBay seller, ${positive}% positive` : 'eBay seller',
-        link: item.itemAffiliateWebUrl || item.itemWebUrl,
+        link: ebayLink(item),
         image: item.image?.imageUrl,
         price: amount > 0 ? { amount, currency: item.price.currency } : null,
         shipping: delivery?.shippingCost

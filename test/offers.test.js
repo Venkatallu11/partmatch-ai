@@ -101,6 +101,18 @@ test('leaves out sellers who do not deliver there, and broken goods', async () =
   assert.deepEqual(offers.map(({ price }) => price.amount), [150]);
 });
 
+test('links to a listing by the same address whatever the search was', async () => {
+  mockNetwork([
+    RATES,
+    ...ebay(() => [
+      listing('SKF 6205-2RS', 5, { itemWebUrl: 'https://www.ebay.com/itm/388126363875?_skw=skf+6205&hash=item5a5e:g:T~E&amdata=enc%3AAQ' }),
+      listing('SKF 6205-2RS C3', 6, { itemWebUrl: 'https://www.ebay.com/itm/388126363876?_skw=skf+6205&var=657' }),
+    ]),
+  ]);
+  const { offers } = await search('SKF 6205-2RS');
+  assert.deepEqual(offers.map(({ link }) => link), ['https://www.ebay.com/itm/388126363875', 'https://www.ebay.com/itm/388126363876?var=657']);
+});
+
 test('reads the condition by its number, because its name depends on the site', async () => {
   mockNetwork([
     RATES,
