@@ -7,6 +7,7 @@ beforeEach(clearData);
 
 const LIVE = {
   SERPER_API_KEY: 'k',
+  DAILY_API_CALL_LIMIT: '1000',
   CRON_SECRET: 'cron-secret',
   RESEND_API_KEY: 'r',
   EMAIL_FROM: 'hello@partmatch.test',

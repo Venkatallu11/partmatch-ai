@@ -1,7 +1,6 @@
-// Understands what a buyer typed: is there a manufacturer part number in it,
-// whose is it, and does a given offer really match it?
+// Understands what a buyer typed: is there a manufacturer part number in it, and whose is it?
 
-const BRANDS = [
+export const BRANDS = [
   ['Atlas Copco', /\batlas\s*copco\b/i, 'compressors'],
   ['Epiroc', /\bepiroc\b/i, 'mining_drilling'],
   ['Sandvik', /\bsandvik\b/i, 'mining_drilling'],
@@ -46,6 +45,32 @@ const BRANDS = [
   ['Kaeser', /\bkaeser\b/i, 'compressors'],
   ['Ingersoll Rand', /\bingersoll\b/i, 'compressors'],
   ['Gates', /\bgates\b/i, 'general'],
+  ['Havells', /\bhavells\b/i, 'electrical'],
+  ['Legrand', /\blegrand\b/i, 'electrical'],
+  ['Polycab', /\bpolycab\b/i, 'cables'],
+  ['Hilti', /\bhilti\b/i, 'tools'],
+  ['Makita', /\bmakita\b/i, 'tools'],
+  ['DeWalt', /\bde\s?walt\b/i, 'tools'],
+  ['Milwaukee', /\bmilwaukee\b/i, 'tools'],
+  ['Metabo', /\bmetabo\b/i, 'tools'],
+  ['HiKOKI', /\bhikoki\b/i, 'tools'],
+  ['Husqvarna', /\bhusqvarna\b/i, 'tools'],
+  ['Stihl', /\bstihl\b/i, 'tools'],
+  ['ESAB', /\besab\b/i, 'tools'],
+  ['fischer', /\bfischer\b/i, 'fasteners'],
+  ['Simpson Strong-Tie', /\bstrong[\s-]?tie\b/i, 'fasteners'],
+  ['Leica', /\bleica\b/i, 'instruments'],
+  ['Topcon', /\btopcon\b/i, 'instruments'],
+  ['Trimble', /\btrimble\b/i, 'instruments'],
+  ['Sokkia', /\bsokkia\b/i, 'instruments'],
+  ['Stabila', /\bstabila\b/i, 'instruments'],
+  ['Proceq', /\bproceq\b/i, 'instruments'],
+  ['Mitutoyo', /\bmitutoyo\b/i, 'instruments'],
+  ['Fluke', /\bfluke\b/i, 'instruments'],
+  ['Wacker Neuson', /\bwacker\b/i, 'construction'],
+  ['Sika', /\bsika\b/i, 'materials'],
+  ['Fosroc', /\bfosroc\b/i, 'materials'],
+  ['Honeywell', /\bhoneywell\b/i, 'general'],
 ].map(([name, pattern, category]) => ({ name, pattern, category }));
 
 // Number formats distinctive enough to suggest a maker when no brand is typed.
@@ -57,17 +82,24 @@ const NUMBER_FORMATS = [
   [/^R9\d{8}$/i, 'Bosch Rexroth'],
 ];
 
+// The first match counts, so the more telling words come first.
 const CATEGORY_WORDS = [
   ['bearings', /\bbearings?\b/i],
   ['seals', /\b(seals?|o-?rings?|gaskets?|packing)\b/i],
   ['filters', /\bfilters?\b/i],
-  ['fasteners', /\b(bolts?|nuts?|screws?|washers?|studs?|rivets?|fasteners?)\b/i],
+  ['instruments', /\b(total stations?|theodolites?|(auto(matic)?|laser|spirit|digital|dumpy) levels?|distance (meters?|measurers?)|(rebound|schmidt|test) hammers?|calipers?|micrometers?|(dial|pressure|feeler|height|thread) (gauges?|indicators?)|multimeters?|rebar (locators?|detectors?|scanners?)|cover ?meters?|moisture meters?|slump cones?|cube mou?lds?)\b/i],
+  ['mining_drilling', /\b(button bits?|drill (rods?|steels?|strings?)|dth|down[\s-]the[\s-]hole|rock drills?|shank adapters?|tricone)\b/i],
+  ['tools', /\b(drills?|drill bits?|rotary hammers?|(demolition|jack|impact|chipping) (hammers?|drills?|drivers?|wrench(es)?)|(concrete|rock|demolition|hydraulic|pavement) breakers?|grinders?|sanders?|(jig|circular|cut-?off|chop|band|mitre|miter|core|concrete|wall|floor) ?(saws?|cutters?)|(cutting|grinding|flap|diamond) (discs?|disks?|wheels?|blades?)|nail guns?|torque wrench(es)?|heat guns?|welders?|welding)\b/i],
+  ['safety', /\b((safety|hard|bump) ?(helmets?|hats?|harness(es)?|shoes|boots|gloves|glasses|goggles|vests?|nets?)|full[\s-]body harness(es)?|lanyards?|respirators?|ear ?(muffs?|plugs?)|fall arrest(ers?)?)\b/i],
+  ['construction', /\b((concrete|poker|needle|mortar) (vibrators?|mixers?|pumps?)|plate compactors?|(power )?trowels?|rammers?|excavators?|backhoes?|(wheel )?loaders?|bulldozers?|cranes?|scaffold(ing)?|acrow props?)\b/i],
+  ['fasteners', /\b(bolts?|nuts?|screws?|washers?|studs?|rivets?|anchors?|threaded rods?|fasteners?)\b/i],
   ['pneumatic', /\bpneumatics?\b/i],
   ['hydraulic', /\bhydraulics?\b/i],
   ['cables', /\b(cables?|wires?|cords?)\b/i],
   ['compressors', /\bcompressors?\b/i],
-  ['electrical', /\b(motors?|relays?|contactors?|breakers?|sensors?|switch(es)?|plc|electrical)\b/i],
+  ['electrical', /\b(motors?|relays?|contactors?|breakers?|sensors?|switch(es)?|plc|mcbs?|mccbs?|electrical)\b/i],
   ['engines', /\b(engines?|pistons?|injectors?|turbos?|turbochargers?)\b/i],
+  ['materials', /\b(cement|concrete|rebars?|(tmt|reinforcing|reinforcement|deformed) (bars?|steel)|sand|aggregates?|bricks?|blocks?|plywood|formwork|shuttering|grout|mortar|admixtures?|waterproofing|geotextiles?|bitumen|(steel|ms|gi) (beams?|plates?|angles?|channels?|pipes?|sheets?|flats?)|[ih][\s-]?beams?|ismb|ismc)\b/i],
 ];
 
 // Tokens with digits that describe a size, rating, grade or standard rather
@@ -79,6 +111,7 @@ const SPECIFICATION = [
   /^(dn|pn|nb|nps|sch|class|cl|gr|grade|ip|cat|ss|aisi|astm|sae|en|din|iso|iec|ansi|asme|bs|jis|is|ul|a2|a4)-?\d+[a-z]?(-\d+)?$/i,
   /^\d+g\d+(\.\d+)?$/i, // cable cross-section such as 3G2.5
   /^\d+[.,/]\d+$/,
+  /^(fe|s|e)\d{3}[a-z]{0,2}$/i, // steel grade such as Fe500D, S355JR or E250
 ];
 
 // The same, with a space before the unit: "1440 rpm", "2360 mm". Single letters are
@@ -86,9 +119,12 @@ const SPECIFICATION = [
 const UNIT =
   /^(mm|cm|inch(es)?|ft|bar|mpa|kpa|psi|kw|hp|watts?|kva|vdc|vac|volts?|amps?|ma|hz|rpm|r\/min|kg|lbs?|oz|lit(er|re)s?|ml|cc|lpm|l\/min|gpm|nm|tons?|tonnes?|pcs|pieces|teeth|poles?|micron|µm)\b/i;
 
+// The same, with a space after the standard or grade: "IS 2062", "DIN 933", "Fe 500D".
+const STANDARD = /^(is|din|iso|en|bs|jis|astm|asme|ansi|aisi|sae|uni|gb|fe|grade|gr|class|sch|schedule|opc|ppc)\.?$/i;
+
 const isBareYear = (token) => /^(19[5-9]\d|20[0-4]\d)$/.test(token);
 
-const compact = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+export const compact = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function findPartNumber(query, { bearingContext }) {
   let best = null;
@@ -101,6 +137,7 @@ function findPartNumber(query, { bearingContext }) {
     if (SPECIFICATION.some((pattern) => pattern.test(token))) continue;
     if (isBareYear(token) && !bearingContext) continue;
     if (/^[\d.]+$/.test(token) && UNIT.test(words[index + 1] ?? '')) continue;
+    if (STANDARD.test(words[index - 1] ?? '')) continue;
     // Longer tokens that mix letters or separators in are the likelier part number.
     const score = digits + (/[A-Za-z]/.test(token) ? 2 : 0) + (/[-/.]/.test(token) ? 1 : 0);
     if (!best || score > best.score) best = { token, score };
@@ -137,74 +174,4 @@ export function lineSearch({ part, description }) {
   if (!description || analysePart(part).brandTyped) return part;
   const { brand, brandTyped } = analysePart(description.replace(/\bfor\b.*/i, ''));
   return brandTyped ? `${brand} ${part}` : part;
-}
-
-// ── Matching offers against the request ─────────────────────────────────────
-
-const ALTERNATIVE_WORDS =
-  /\b(aftermarket|after-market|replacements?|replaces?|replacing|compatible|equivalents?|alternatives?|interchange(able|s)?|cross[\s-]?ref(erence)?|substitutes?|fits|fit for|suitable for|non[\s-]?(oem|genuine)|ersatz(teil)?|passend|kompatibel|generic)\b|互換|替代|兼容|适用/i;
-
-const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with',
-  'part', 'parts', 'spare', 'spares', 'no', 'number', 'new', 'oem', 'type', 'size',
-]);
-
-const wordsOf = (text) => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-
-/** How many words of a title can make up one number: one more than in the request, and at least four. */
-const longestRun = (query) => Math.max(4, ...query.split(/\s+/).map((word) => wordsOf(word).length + 1));
-
-/** Every run of neighbouring words, joined: "P55 3000" -> "p553000". */
-function joinedRuns(text, longest) {
-  const words = wordsOf(text);
-  const runs = new Set();
-  for (let start = 0; start < words.length; start++) {
-    let run = '';
-    for (let end = start; end < Math.min(start + longest, words.length); end++) {
-      run += words[end];
-      runs.add(run);
-    }
-  }
-  return runs;
-}
-
-const singular = (word) => (word.length > 3 ? word.replace(/s$/, '') : word);
-
-/** Share of the request (0 to 1) found in a title. Sizes and codes count double. */
-export function relevance(query, title) {
-  const runs = joinedRuns(title, longestRun(query));
-  const singulars = new Set([...runs].map(singular));
-  let total = 0;
-  let found = 0;
-  for (const word of query.split(/\s+/)) {
-    const key = compact(word);
-    if (!key || STOP_WORDS.has(key)) continue;
-    const weight = /\d/.test(key) ? 2 : 1;
-    total += weight;
-    if (runs.has(key) || singulars.has(singular(key))) found += weight;
-  }
-  return total ? found / total : 0;
-}
-
-/**
- * How an offer relates to the request:
- *   exact       - lists the same part number
- *   alternative - offered as a replacement for that part number
- *   check       - close, but the buyer must confirm the fit
- *   other       - probably something else
- */
-export function classifyMatch({ part, query, title, fromAlternativeSearch = false }) {
-  const score = relevance(query, title);
-  if (!part.partNumber) return score >= 0.6 ? 'check' : 'other';
-
-  const wanted = compact(part.partNumber);
-  const runs = joinedRuns(title, longestRun(part.partNumber));
-  const listed = runs.has(wanted);
-  const soldAsAlternative = ALTERNATIVE_WORDS.test(title);
-  if (listed) return soldAsAlternative ? 'alternative' : 'exact';
-
-  // Same base number with a different suffix, such as 6205 and 6205ZZ.
-  const variant = [...runs].some((run) => run.length > wanted.length && run.startsWith(wanted));
-  if (variant) return 'check';
-  return soldAsAlternative && fromAlternativeSearch && score >= 0.5 ? 'check' : 'other';
 }

@@ -117,7 +117,7 @@ test('admin pages are closed to everyone else', async () => {
 });
 
 test('admin overview, users and setup report real data without leaking secrets', async () => {
-  withEnv({ SERPER_API_KEY: 'super-secret-value' });
+  withEnv({ SERPER_API_KEY: 'super-secret-value', DAILY_API_CALL_LIMIT: '1000' });
   const owner = await admin();
   await signedIn({ plan: 'pro' });
   await visitor().post('/leads', REQUEST);
@@ -128,9 +128,14 @@ test('admin overview, users and setup report real data without leaking secrets',
   const { users } = (await owner.get('/admin/users')).body;
   assert.deepEqual(users.map(({ plan, admin }) => [plan, admin]).sort(), [['business', true], ['pro', false]]);
 
-  const setup = await owner.get('/admin/setup');
-  assert.equal(setup.body.checks.find(({ name }) => name === 'Google Shopping search').ready, true);
-  assert.ok(!JSON.stringify(setup.body).includes('super-secret-value'));
+  const google = async () => {
+    const { body: setup } = await owner.get('/admin/setup');
+    assert.ok(!JSON.stringify(setup).includes('super-secret-value'));
+    return setup.checks.find(({ name }) => name === 'Google Shopping search');
+  };
+  assert.equal((await google()).ready, true);
+  withEnv({ DAILY_API_CALL_LIMIT: '0' });
+  assert.equal((await google()).ready, false); // a key alone must not spend credit
 });
 
 test('answers the eBay ownership check', async () => {

@@ -10,9 +10,12 @@ let openDriver = openPostgres;
 let ready = null;
 
 export function useDriver(factory) {
-  openDriver = factory;
+  openDriver = factory ?? openPostgres;
   ready = null;
 }
+
+/** Without one, accounts are closed, but the public search still works. */
+export const hasDatabase = () => openDriver !== openPostgres || Boolean(config.databaseUrl);
 
 function database() {
   ready ??= openDriver()

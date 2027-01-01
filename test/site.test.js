@@ -12,7 +12,7 @@ const scripts = files.filter((file) => file.endsWith('.js'));
 
 test('the worked example on the home page is what the engine calculates', () => {
   const dollars = (value) => `$${value.toFixed(2)}`;
-  const china = landedCost({ goodsUsd: 420, from: 'CN', to: 'US', category: 'hydraulic' });
+  const china = landedCost({ goodsUsd: 440, from: 'CN', to: 'US', category: 'hydraulic' });
   const domestic = landedCost({ goodsUsd: 640, from: 'US', to: 'US', category: 'hydraulic' });
   const [table] = read('index.html').match(/<table>[\s\S]*?<\/table>/);
   const rows = [...table.matchAll(/<th scope="row">(.*?)<\/th>(.*?)<\/tr>/g)].map(([, name, cells]) => [
@@ -20,7 +20,7 @@ test('the worked example on the home page is what the engine calculates', () => 
     ...[...cells.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell),
   ]);
   assert.deepEqual(rows, [
-    ['Listed price', dollars(420), dollars(640)],
+    ['Listed price', dollars(440), dollars(640)],
     ['Shipping', dollars(china.shipping), dollars(domestic.shipping)],
     [`Import duty, ${(china.dutyRate * 100).toFixed(1)}%`, dollars(china.duty), 'None'],
     ['Customs clearance', dollars(china.clearance), 'None'],

@@ -59,8 +59,8 @@ export async function setupStatus() {
     checks: [
       {
         name: 'Google Shopping search',
-        ready: Boolean(config.serperKey),
-        needs: ['SERPER_API_KEY'],
+        ready: config.googleReady,
+        needs: ['SERPER_API_KEY', 'DAILY_API_CALL_LIMIT'],
         lastError: googleError,
       },
       {
@@ -77,7 +77,7 @@ export async function setupStatus() {
       {
         name: 'Photo identification',
         ready: config.identifyReady,
-        needs: ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL'],
+        needs: ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'DAILY_API_CALL_LIMIT'],
       },
       {
         name: 'Email',

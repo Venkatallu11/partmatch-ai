@@ -50,7 +50,7 @@ const MODEL_ANSWER = {
 };
 
 test('answers in the same form as the server', async () => {
-  withEnv({ DEMO_MODE: '1', ADMIN_EMAILS: 'owner@example.test', ANTHROPIC_API_KEY: 'k', ANTHROPIC_MODEL: 'm' });
+  withEnv({ DEMO_MODE: '1', ADMIN_EMAILS: 'owner@example.test', ANTHROPIC_API_KEY: 'k', ANTHROPIC_MODEL: 'm', DAILY_API_CALL_LIMIT: '100' });
   mockNetwork([
     RATES,
     ['https://api.anthropic.com', () => ({ id: 'm', type: 'message', role: 'assistant', model: 'm', content: [{ type: 'text', text: JSON.stringify(MODEL_ANSWER) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } })],

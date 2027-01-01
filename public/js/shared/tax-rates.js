@@ -1,4 +1,4 @@
-// Estimates used for landed cost, last reviewed on 30 December 2026. Review them
+// Estimates used for landed cost, last reviewed on 1 January 2027. Review them
 // regularly. Real duty depends on the HS code and the country of origin of each item.
 export const TAX_RATES = {
   import_duties: {
@@ -75,7 +75,9 @@ export const TAX_RATES = {
       JP: { floor: 0.125 },
     },
   },
-  clearance_fee_usd: 35,
+  // What carriers ask for clearing a parcel. FedEx, 2026: INR 960 in India or EUR 15 in the EU
+  // for paying the duty, and about INR 3,000 more in India when a formal declaration is needed.
+  clearance_fee_usd: { small: 12, formal: 35, formal_from: 800 },
   local_tax: {
     US: { rate: 0.08, name: 'Sales tax' },
     IN: { rate: 0.18, name: 'GST' },

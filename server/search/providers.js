@@ -4,6 +4,7 @@ import { ebaySite } from '../../public/js/shared/markets.js';
 import { parsePrice } from '../../public/js/shared/money.js';
 
 const TIMEOUT_MS = 9_000;
+const DAY_MS = 86_400_000;
 
 /** Keeps the last failure of each provider for the admin setup page. */
 async function reportFailure(provider, error) {
@@ -27,8 +28,9 @@ const webUrl = (value) => {
 const cleanText = (value, max) =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
-// Every provider returns offers in this shape. Prices stay in the seller's
-// currency here, so cached results can be reused for buyers in any country.
+// Every provider returns offers in this shape. Prices stay in the seller's currency.
+// `shipping` is what the listing states for delivery to one country, `to`; with `each`
+// it is charged per item. `days` and `condition` are null when the listing does not say.
 function offer(fields) {
   const link = webUrl(fields.link);
   const title = cleanText(fields.title, 300);
@@ -51,19 +53,19 @@ async function googleShopping({ text, market, alternative }) {
   return (Array.isArray(data.shopping) ? data.shopping : [])
     .map((item) => {
       const price = parsePrice(item.price, market.currency);
-      const delivery = cleanText(item.delivery, 80);
+      const seller = cleanText(item.source, 80) || 'Unknown seller';
       return offer({
         source: 'google',
         market: market.country,
         shipsFrom: market.country,
         title: item.title,
-        seller: cleanText(item.source, 80) || 'Unknown seller',
-        link: item.link,
+        seller,
+        // Many results come without an address. A search for the shop's listing finds it.
+        link: item.link || `https://www.google.com/search?${new URLSearchParams({ q: `${item.title} ${seller}`, gl: market.gl })}`,
         image: item.imageUrl,
         price,
-        // Only trust a delivery price for buyers in the same market.
-        localShipping: /\bfree\b/i.test(delivery) && price ? { amount: 0, currency: price.currency } : null,
-        delivery: delivery || null,
+        shipping: /\bfree\b/i.test(item.delivery ?? '') && price ? { amount: 0, currency: price.currency, to: market.country } : null,
+        days: null,
         stars: Number(item.rating) > 0 ? Math.min(5, Number(item.rating)) : null,
         reviews: Number(item.ratingCount) || 0,
         condition: null,
@@ -74,6 +76,33 @@ async function googleShopping({ text, market, alternative }) {
 }
 
 // ── eBay Browse API ─────────────────────────────────────────────────────────
+
+const EBAY_RESULTS = 200; // the most one call gives, at no extra cost
+const NOT_SHIPPED = 9_999; // some sellers ask an absurd delivery price where they do not deliver
+
+/** eBay names conditions in the language of each site, but numbers them the same everywhere. */
+function ebayCondition({ conditionId, condition }) {
+  const id = Number(conditionId);
+  if (id === 1000) return 'New';
+  if (id > 1000 && id < 2000) return 'New, open box';
+  if (id >= 2000 && id < 3000) return 'Refurbished';
+  if (id >= 3000 && id < 7000) return 'Used';
+  return cleanText(condition, 40) || null;
+}
+const isBroken = ({ conditionId, condition }) => Number(conditionId) === 7000 || /\bfor parts\b/i.test(condition ?? '');
+
+/** Days from now until the delivery dates a listing gives. */
+function ebayDays({ minEstimatedDeliveryDate: first, maxEstimatedDeliveryDate: last } = {}) {
+  const [min, max] = [first, last].map((date) => Math.ceil((Date.parse(date) - Date.now()) / DAY_MS));
+  return min > 0 && max >= min && max < 200 ? { min, max } : null;
+}
+
+/** eBay takes 100 characters, and reads brackets, stars and quotes as commands. */
+function ebayWords(text) {
+  const words = text.replace(/[()*"“”]/g, ' ').trim().split(/\s+/);
+  while (words.join(' ').length > 100) words.pop();
+  return words.join(' ');
+}
 
 let ebayToken = { value: '', expiresAt: 0 };
 
@@ -96,11 +125,13 @@ async function ebayAccessToken() {
 }
 
 async function ebayListings({ text, buyerCountry }) {
+  const words = ebayWords(text);
+  if (!words) return [];
   const site = ebaySite(buyerCountry);
   const token = await ebayAccessToken();
   const search = (filter) =>
     fetch(
-      `https://api.ebay.com/buy/browse/v1/item_summary/search?${new URLSearchParams({ q: text, limit: '20', filter })}`,
+      `https://api.ebay.com/buy/browse/v1/item_summary/search?${new URLSearchParams({ q: words, limit: EBAY_RESULTS, filter })}`,
       {
         headers: {
           authorization: `Bearer ${token}`,
@@ -113,16 +144,21 @@ async function ebayListings({ text, buyerCountry }) {
       },
     );
 
+  // With a delivery country, listings state the shipping price to that country.
+  let shippedTo = buyerCountry;
   let response = await search(`buyingOptions:{FIXED_PRICE},deliveryCountry:${buyerCountry}`);
-  // Not every eBay site accepts every delivery country.
-  if (response.status === 400) response = await search('buyingOptions:{FIXED_PRICE}');
+  if (response.status === 400) {
+    shippedTo = site; // not every eBay site accepts every delivery country
+    response = await search('buyingOptions:{FIXED_PRICE}');
+  }
   if (!response.ok) throw new Error(`HTTP ${response.status} ${(await response.text()).slice(0, 200)}`);
   const data = await response.json();
 
   return (Array.isArray(data.itemSummaries) ? data.itemSummaries : [])
+    .filter((item) => !isBroken(item) && !(Number(item.shippingOptions?.[0]?.shippingCost?.value) >= NOT_SHIPPED))
     .map((item) => {
       const amount = Number(item.price?.value);
-      const shipping = item.shippingOptions?.[0]?.shippingCost;
+      const [delivery] = item.shippingOptions ?? [];
       const positive = Number(item.seller?.feedbackPercentage);
       return offer({
         source: 'ebay',
@@ -135,14 +171,14 @@ async function ebayListings({ text, buyerCountry }) {
         link: item.itemAffiliateWebUrl || item.itemWebUrl,
         image: item.image?.imageUrl,
         price: amount > 0 ? { amount, currency: item.price.currency } : null,
-        localShipping:
-          site === buyerCountry && shipping?.value !== undefined
-            ? { amount: Number(shipping.value), currency: shipping.currency }
-            : null,
-        delivery: null,
+        shipping: delivery?.shippingCost
+          ? { amount: Number(delivery.shippingCost.value), currency: delivery.shippingCost.currency, to: shippedTo, each: true }
+          : null,
+        days: shippedTo === buyerCountry ? ebayDays(delivery) : null,
         stars: null,
         reviews: 0,
-        condition: cleanText(item.condition, 40) || null,
+        condition: ebayCondition(item),
+        versions: Boolean(item.itemGroupType), // one listing for several sizes or types
         alternative: false,
       });
     })

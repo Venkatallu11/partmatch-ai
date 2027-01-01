@@ -62,6 +62,18 @@ export const isBuyerCountry = (code) => Object.hasOwn(BUYER_COUNTRIES, code);
 const EBAY_SITES = new Set(['US', 'GB', 'DE', 'AU', 'AT', 'BE', 'CA', 'ES', 'FR', 'IE', 'IT', 'NL', 'PL', 'SG']);
 export const ebaySite = (country) => (EBAY_SITES.has(country) ? country : 'US');
 
+// Mains voltage is about 120 V here and 230 V nearly everywhere else. Brazil has both.
+const LOW_VOLTAGE = new Set(['US', 'CA', 'MX', 'JP']);
+
+/** The mains voltage an offer is made for, when it will not run on the buyer's supply. Otherwise null. */
+export function wrongMains(title, country) {
+  if (country === 'BR') return null;
+  const volts = [...title.matchAll(/\b(\d{3})\s?(?:-\s?(\d{3})\s?)?v(?:ac|olts?)?\b/gi)].flatMap(([, low, high]) => [low, high].filter(Boolean).map(Number));
+  const made = volts.filter((value) => (value >= 100 && value <= 130) || (value >= 200 && value <= 250));
+  const suits = (value) => (value <= 130) === LOW_VOLTAGE.has(country);
+  return made.length && !made.some(suits) ? made[0] : null;
+}
+
 const FAST_EXPORTERS = new Set(['US', 'GB', 'DE', 'FR', 'NL', 'CA', 'AU', 'JP', 'SG']);
 const SLOW_EXPORTERS = new Set(['CN', 'PK', 'BD', 'NG', 'KE', 'EG', 'ID', 'PH']);
 

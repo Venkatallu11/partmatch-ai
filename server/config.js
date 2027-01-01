@@ -55,17 +55,22 @@ export const config = {
     return text('DEMO_MODE') === '1';
   },
   get searchReady() {
-    return this.demoMode || Boolean(this.serperKey) || this.ebayReady;
+    return this.demoMode || this.googleReady || this.ebayReady;
   },
+  /** eBay's search is free of charge. */
   get ebayReady() {
     return Boolean(this.ebayClientId && this.ebayClientSecret);
   },
-  /** Paid upstream calls allowed per day before free usage is paused. */
+  /** Google Shopping costs credit, so a key alone does not switch it on. */
+  get googleReady() {
+    return Boolean(this.serperKey) && this.dailyCallLimit > 0;
+  },
+  /** Paid upstream calls allowed per day before free usage is paused. Nothing is spent at 0. */
   get dailyCallLimit() {
-    return whole('DAILY_API_CALL_LIMIT', 2000);
+    return whole('DAILY_API_CALL_LIMIT', 0);
   },
 
-  // Photo identification. Needs both the key and an explicit model choice.
+  // Photo identification. Needs the key, an explicit model choice and a daily limit to spend from.
   get anthropicKey() {
     return text('ANTHROPIC_API_KEY');
   },
@@ -73,7 +78,7 @@ export const config = {
     return text('ANTHROPIC_MODEL');
   },
   get identifyReady() {
-    return Boolean(this.anthropicKey && this.anthropicModel);
+    return Boolean(this.anthropicKey && this.anthropicModel) && this.dailyCallLimit > 0;
   },
 
   // Email

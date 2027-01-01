@@ -4,7 +4,7 @@ import { clearData, mockNetwork, signedIn, visitor, withEnv } from './helpers.js
 
 beforeEach(async () => {
   await clearData();
-  withEnv({ ANTHROPIC_API_KEY: 'test-key', ANTHROPIC_MODEL: 'test-model' });
+  withEnv({ ANTHROPIC_API_KEY: 'test-key', ANTHROPIC_MODEL: 'test-model', DAILY_API_CALL_LIMIT: '1000' });
 });
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]).toString('base64');

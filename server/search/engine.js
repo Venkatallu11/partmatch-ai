@@ -12,13 +12,13 @@ import { sampleSearch } from '../../public/js/shared/samples.js';
 import { runRequests } from './providers.js';
 import { exchangeRates } from './rates.js';
 
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 const HOUR = 3600;
 
 /** The upstream requests one search needs. Each Google one costs API credit. */
 function planRequests(text, part, buyerCountry) {
   const requests = [];
-  if (config.serperKey) {
+  if (config.googleReady) {
     for (const market of MARKETS) requests.push({ provider: 'google', text, market, alternative: false });
     if (part.partNumber) {
       // Also ask for replacements, in the buyer's own market and the largest one.
@@ -44,7 +44,7 @@ function summariseMarkets(outcomes) {
   return markets;
 }
 
-function removeDuplicates(offers) {
+export function removeDuplicates(offers) {
   const seen = new Set();
   return offers.filter((offer) => {
     const listing = `${offer.seller}|${offer.title}|${offer.price?.amount}|${offer.price?.currency}`.toLowerCase();
@@ -52,6 +52,23 @@ function removeDuplicates(offers) {
     seen.add(offer.link).add(listing);
     return true;
   });
+}
+
+const KEPT = { likely: 60, unlikely: 12 };
+
+/**
+ * The offers worth passing on: the best ones for a single piece, the best ones for a
+ * large order, where packs and fixed costs weigh differently, and a few unlikely ones.
+ */
+export function shortlist(offers, { text, part, country, rates }) {
+  const kept = new Set();
+  for (const quantity of [1, 100]) {
+    const ranked = rankOffers(offers, { text, part, country, quantity, rates }).offers;
+    const likely = ranked.filter(({ match }) => match !== 'other').slice(0, KEPT.likely);
+    const unlikely = ranked.filter(({ match }) => match === 'other').slice(0, KEPT.unlikely);
+    for (const { link } of [...likely, ...unlikely]) kept.add(link);
+  }
+  return offers.filter(({ link }) => kept.has(link));
 }
 
 async function liveSearch(text, part, buyerCountry, { paying }) {
@@ -63,8 +80,10 @@ async function liveSearch(text, part, buyerCountry, { paying }) {
   if (outcomes.every(({ failed }) => failed)) {
     throw new HttpError(502, 'search_down', 'Our search sources are not responding. Please try again in a minute.');
   }
+  const { rates } = await exchangeRates();
+  const offers = removeDuplicates(outcomes.flatMap((outcome) => outcome.offers));
   return {
-    offers: removeDuplicates(outcomes.flatMap(({ offers }) => offers)),
+    offers: shortlist(offers, { text, part, country: buyerCountry, rates }),
     markets: summariseMarkets(outcomes),
     upstreamCalls,
   };
@@ -93,13 +112,13 @@ async function fetchOffers(text, part, buyerCountry, who) {
 export async function searchOffers({ text, buyerCountry, quantity = 1, who = null }) {
   if (!config.searchReady) {
     throw new HttpError(503, 'search_not_configured', 'Search is not switched on yet. Please check back soon.', {
-      log: 'Set SERPER_API_KEY and/or EBAY_CLIENT_ID + EBAY_CLIENT_SECRET',
+      log: 'Set EBAY_CLIENT_ID + EBAY_CLIENT_SECRET, or SERPER_API_KEY + DAILY_API_CALL_LIMIT',
     });
   }
 
   const part = analysePart(text);
   const cacheKey = `offers:${createHash('sha256')
-    .update(JSON.stringify([CACHE_VERSION, text.toLowerCase(), buyerCountry, config.demoMode, config.ebayReady]))
+    .update(JSON.stringify([CACHE_VERSION, text.toLowerCase(), buyerCountry, config.demoMode, config.ebayReady, config.googleReady]))
     .digest('hex')}`;
 
   let found = await readCache(cacheKey);

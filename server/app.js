@@ -4,7 +4,7 @@ import * as auth from './auth.js';
 import * as billing from './billing.js';
 import { config } from './config.js';
 import { chosenCountry, detectCountry } from './countries.js';
-import { query } from './db.js';
+import { hasDatabase, query } from './db.js';
 import { ebayChallenge, ebayDeletionNotice } from './ebay-notify.js';
 import { clientIp, createRouter, HttpError, json, readJson } from './http.js';
 import { identifyPart } from './identify.js';
@@ -14,6 +14,7 @@ import * as lists from './lists.js';
 import { isAdmin } from './plans.js';
 import * as saved from './saved.js';
 import { searchOffers } from './search/engine.js';
+import { publicOffers } from './search/public.js';
 import { BUYER_COUNTRIES } from '../public/js/shared/markets.js';
 import { URGENCIES } from '../public/js/shared/quotes.js';
 import { quantityField, textField } from './validate.js';
@@ -54,12 +55,15 @@ const SIGNED_IN = { access: 'user' };
 const ADMIN = { access: 'admin' };
 // Called by other services, which send no Origin and prove themselves another way.
 const EXTERNAL = { external: true };
+// Works without an account, and so without a database.
+const PUBLIC = { anonymous: true };
 
 const route = createRouter([
   ['GET /health', health],
   ['GET /config', siteConfig],
   ['GET /plans', billing.listPlans],
   ['POST /search', search],
+  ['GET /offers', publicOffers, PUBLIC],
   ['POST /identify', identifyPart, SIGNED_IN],
   ['POST /leads', createLead],
   ['GET /leads', listOwnLeads, SIGNED_IN],
@@ -130,7 +134,7 @@ export async function handleRequest(request) {
   try {
     const { handler, options, params } = route(request.method, path);
     if (!options.external) checkOrigin(request, url);
-    const user = options.external ? null : await auth.userFromRequest(request);
+    const user = options.external || options.anonymous ? null : await auth.userFromRequest(request);
     if (options.access && !user) throw new HttpError(401, 'sign_in', 'Please log in to continue.');
     if (options.access === 'admin' && !isAdmin(user)) throw new HttpError(404, 'not_found', 'Not found.');
 
@@ -148,7 +152,7 @@ export async function handleRequest(request) {
       respond: json,
     });
 
-    if (Math.random() < 0.005) await sweepExpired().catch((error) => console.error('[sweep]', error.message));
+    if (hasDatabase() && Math.random() < 0.005) await sweepExpired().catch((error) => console.error('[sweep]', error.message));
     return result instanceof Response ? result : json(result);
   } catch (error) {
     if (error instanceof HttpError) {

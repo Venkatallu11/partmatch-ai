@@ -12,9 +12,9 @@ test('China to the US stacks normal, Section 301 and forced-labour duty on the g
   near(cost.additionalDutyRate, 0.375);
   near(cost.duty, 42);
   assert.equal(cost.shipping, 35);
-  assert.equal(cost.clearance, 35);
+  assert.equal(cost.clearance, 12);
   near(cost.tax, 0.08 * (100 + 35 + 42));
-  near(cost.total, 100 + 35 + 42 + 35 + 0.08 * 177);
+  near(cost.total, 100 + 35 + 42 + 12 + 0.08 * 177);
 });
 
 test('Germany to the US tops duty up to 10% rather than adding to it', () => {
@@ -29,6 +29,12 @@ test('extra US duties do not apply to buyers elsewhere', () => {
   assert.equal(cost.additionalDutyRate, 0);
   near(cost.duty, 0.075 * 125); // India charges duty on freight too
   near(cost.tax, 0.18 * (100 + 25 + 9.375));
+});
+
+test('clearing a dear shipment through customs costs more than a small parcel', () => {
+  const clearance = (goodsUsd) => landedCost({ goodsUsd, from: 'CN', to: 'IN' }).clearance;
+  assert.equal(clearance(799), 12);
+  assert.equal(clearance(800), 35);
 });
 
 test('a zero duty rate stays zero', () => {

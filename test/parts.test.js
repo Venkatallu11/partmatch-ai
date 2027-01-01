@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analysePart, classifyMatch } from '../public/js/shared/parts.js';
+import { classifyMatch, missingSizes, packSize } from '../public/js/shared/matching.js';
+import { analysePart } from '../public/js/shared/parts.js';
 
 const numbers = [
   ['Atlas Copco 57788856', '57788856', 'Atlas Copco'],
@@ -18,6 +19,8 @@ const numbers = [
   ['bearing 2205', '2205', null],
   ['Siemens 6ES7214-1AG40-0XB0', '6ES7214-1AG40-0XB0', 'Siemens'],
   ['57788856', '57788856', null], // eight digits alone do not say who made it
+  ['Makita HR2630 rotary hammer', 'HR2630', 'Makita'],
+  ['Leica total station', null, 'Leica'],
 ];
 for (const [query, partNumber, brand] of numbers) {
   test(`finds the part number in "${query}"`, () => {
@@ -40,6 +43,12 @@ const descriptions = [
   '80mm piston seal NBR JCB 220',
   'hydraulic hose 1/2in 350bar',
   'fuse 10A 250V',
+  'TMT bar Fe 500D 12 mm',
+  'IS 2062 steel plate 10 mm',
+  'DIN 933 M16x60 hex bolt 10.9',
+  'S355JR plate 2000x1000',
+  'OPC 53 grade cement 50 kg',
+  'MS angle 50x50x6',
 ];
 for (const query of descriptions) {
   test(`does not mistake a size or grade for a part number in "${query}"`, () => {
@@ -51,6 +60,26 @@ test('picks a duty category from the words, then the brand', () => {
   assert.equal(analysePart('JCB 332/C4803 seal kit').category, 'seals');
   assert.equal(analysePart('SKF 6205').category, 'bearings');
   assert.equal(analysePart('something else').category, 'general');
+});
+
+test('knows what civil engineers buy as well', () => {
+  const category = (query) => analysePart(query).category;
+  for (const [query, expected] of [
+    ['concrete rebound hammer', 'instruments'],
+    ['Leica total station', 'instruments'],
+    ['rotary hammer SDS plus 800W', 'tools'],
+    ['hydraulic breaker chisel', 'tools'],
+    ['Hilti', 'tools'],
+    ['full body harness', 'safety'],
+    ['concrete needle vibrator 1.5 HP', 'construction'],
+    ['plate compactor', 'construction'],
+    ['wedge anchor M12 x 100', 'fasteners'],
+    ['TMT bar Fe 500D 12 mm', 'materials'],
+    ['OPC 53 grade cement', 'materials'],
+    ['ISMB 200 beam', 'materials'],
+    ['miniature circuit breaker 16A', 'electrical'],
+    ['button bit 45 mm', 'mining_drilling'],
+  ]) assert.equal(category(query), expected, query);
 });
 
 test('sorts offers by how well they match', () => {
@@ -89,4 +118,115 @@ test('describes loose matches honestly when there is no part number', () => {
   const part = analysePart(query);
   assert.equal(classifyMatch({ part, query, title: 'Hydraulic Piston Seals 80 mm NBR 90' }), 'check');
   assert.equal(classifyMatch({ part, query, title: 'Garden hose 20m' }), 'other');
+});
+
+// Real titles from live searches, so the rules are held to what sellers write.
+const sorted = (query, titles) => {
+  const part = analysePart(query);
+  return Object.entries(titles).flatMap(([expected, list]) =>
+    list.map((title) => [classifyMatch({ part, query, title }), expected, title]),
+  );
+};
+const checkTitles = (query, titles) => {
+  for (const [found, expected, title] of sorted(query, titles)) assert.equal(found, expected, `${query}: ${title}`);
+};
+
+test('tells a machine from the accessories that share its words', () => {
+  checkTitles('Leica total station', {
+    check: [
+      'Leica TCR303 Total Station For Surveying w/ Case and Accessories - READ',
+      '1PC USED Leica TC702 Total Station (DHL or FedEx) #H543CC YD',
+      '1PCS Leica S910 Laser Rangefinder 300m High Precision Handheld Total Station',
+    ],
+    other: [
+      'Small 0B 5 pin Data Cable Bluetooth Adapter for Leica Total Station 100m Range',
+      'Onboard surveying software for LEICA TPS1000 Total Station Reference Manual',
+      '565854 12V Battery Power Cable Leica TPS110 TPS400 TPS800 TCRP1203 Total Station',
+      'For 563625 GEV102 Leica Total Station 9 Pin COM Data Cable',
+      'Total Station Leica  PC and Data Collector cable for TS02/06/09 TPS1200/1800',
+      'LETER 360° Degree Reflective Prism For LEICA Total Station GRZ4',
+      'DNA Digital Level TPS TS30 Total Station USB 5pin Data Cable Computer for Leica',
+      'Battery For Leica TS30 Total Station TM30 Total Stations TS60 GEB241 GEB242',
+      'Leica Total Station scale model 1:10',
+    ],
+  });
+  checkTitles('angle grinder', {
+    check: [
+      'Hoteche 4-1/2" Electric Variable Speed Angle Grinder 750W P800421A',
+      'Cordless Angle Grinder 4.5" for Milwaukee M18V Battery8500 RPM GRINDING CUTTING',
+      'Corded Angle Grinder 4-1/2 In Adjustable Side Handle Variable Speed Metal',
+      'Ryobi AG4031G 5/8"-11 4-1/2" 5.5 Amp Corded Angle Grinder 120V, No Guard Handle',
+      'Bosch GWS10-450P 4-1/2 In. Ergonomic Angle Grinder with Paddle Switch 10 Amp',
+      'Battery angle grinder 20V',
+      'Makita 18V angle grinder with battery charger for professionals',
+    ],
+    other: [
+      'Angle Grinder Auxiliary Handle M8/M10 Angle Grinder Side Handles Plastic Black',
+      'Hand Angle Grinder Converter To Cutter Machine Refit Bracket',
+      '10pcs 3 Inch Mini Cutting Discs Resin 75mm Wheels for Angle Grinder Metal Steel',
+      'Universal Adjustable Angle Grinder Stand Grinder Holder Sliding Handle bracket',
+      '2 Pack Angle Grinder Adapter with 5/8"-11 to 1/4 1/8 Collet',
+      'Dewalt Angle Grinder Dust Collector / Vacuum Attachment',
+    ],
+  });
+});
+
+test('does not hide an accessory from someone who wants one', () => {
+  checkTitles('battery for Leica total station', { check: ['Battery For Leica TS30 Total Station TM30 TS60 GEB241 GEB242'] });
+  checkTitles('angle grinder stand', { check: ['Universal Adjustable Angle Grinder Stand Grinder Holder Sliding Handle bracket'] });
+});
+
+test('tells the original from a copy by how the makers are named', () => {
+  checkTitles('Donaldson P553000', {
+    exact: [
+      'Donaldson Lube Filter P553000/ Wix 51748, 51748MP, 51748XD, 57500.',
+      'P553000 Donaldson Lube Filter SK-34231113JE',
+      'DONALDSON P553000 LUBE FILTER, SPIN-ON FULL FLOW GENUINE',
+    ],
+    alternative: [
+      'Fleetguard LF9009 Wix 51748XD Donaldson P553000 Filter',
+      'MINNPAR LUBE FILTER REPLACES DONALDSON P553000, FLEETGUARD LF3000, FITS FIAT, ',
+      'FOR DONALDSON FILTER - OIL P553000',
+    ],
+    other: ['Donaldson P551005 Engine Oil Filter Element 10.35 in., Cartridge Style'],
+  });
+  checkTitles('JCB 332/Y8994', {
+    exact: ['332/Y8994 GENUINE JCB SEAL KIT'],
+    alternative: ['332/Y8994 Seal Kit  for JCB'],
+    other: ['332/Y6195 Bucket Boom Cylinder Seal Kit For JCB 3CX 3D Backhoe Loader Hydraulic'],
+  });
+  checkTitles('Siemens 3RT2026-1BB40', {
+    exact: ['SIEMENS 3RT2026-1BB40 24VDC NSNP', '3RT2026 1BB40 1PCS NEW Siemens 3RT2026-1BB40 Contactor Fast Delivery New'],
+    alternative: ['Coil for Siemens 3RT2026-1BB40'],
+    other: ['3RT1023-1BB40 New original SIEMENS Contactor 3RT1023-1BB40 Fast delivery', 'Siemens 3RT2026-1BB40 empty box only'],
+  });
+});
+
+test('reads how many pieces a listing holds', () => {
+  for (const [title, pieces] of [
+    ['SKF 6205-2RS (Pack of 25)', 25],
+    ['Hilti 2004154 HSA Wedge Anchor M12x85 5/-/- BOX OF 25', 25],
+    ['Donaldson Lube Filter P553000 Qty 3', 3],
+    ['Anchor bolt (Qty.10)', 10],
+    ['ForgeFix - Through Bolt ZYP M12 x 100mm Bag 5', 5],
+    ['Lot of 5 contactors', 5],
+    ['Concrete Wedge Anchor M12x100mm zinc 20pcs', 20],
+    ['10PACK 6205', 10],
+    ['3-Pack Filter P553000', 3],
+    ['4 Stück SKF 6205', 4],
+    ['2X New SKF 6205-2RS', 2],
+    ['6205 2RS Pair of bearings', 2],
+    ['1PC Siemens 3RT2026-1BB40', 1],
+    ['SKF 6205-2RS 25x52x15 mm', 1],
+    ['20 x 47 x 14 bearing', 1],
+    ['Relay box 12 V', 1],
+    ['Siemens 3RT2026-1BB40', 1],
+  ]) assert.equal(packSize(title), pieces, title);
+});
+
+test('notices a size that the title leaves out', () => {
+  assert.deepEqual(missingSizes('wedge anchor M12 x 100', 'Hilti HSA Wedge Anchor M12x85 BOX OF 25'), ['100']);
+  assert.deepEqual(missingSizes('wedge anchor M12 x 100', 'Wedge Anchor M12x100mm zinc 20pcs'), []);
+  assert.deepEqual(missingSizes('hex bolt M16x60', 'Hex Bolt M16 X 60 mm 10.9'), []);
+  assert.deepEqual(missingSizes('angle grinder', 'Angle grinder 750W'), []);
 });

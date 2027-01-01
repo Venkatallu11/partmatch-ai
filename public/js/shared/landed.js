@@ -25,6 +25,11 @@ function shippingEstimate(from, to) {
   return table[to] ?? table.default;
 }
 
+function clearanceFee(goodsUsd) {
+  const { small, formal, formal_from: formalFrom } = TAX_RATES.clearance_fee_usd;
+  return goodsUsd < formalFrom ? small : formal;
+}
+
 /**
  * Estimated cost of getting goods to the buyer, in US dollars. `goodsUsd` is
  * the price of the whole order; shipping and clearance are one small parcel's.
@@ -45,7 +50,7 @@ export function landedCost({ goodsUsd, from, to, category = 'general', shippingU
     goods: round(goodsUsd),
     shipping: round(shipping),
     duty: round(dutyUsd),
-    clearance: sameTaxArea ? 0 : round(TAX_RATES.clearance_fee_usd),
+    clearance: sameTaxArea ? 0 : round(clearanceFee(goodsUsd)),
     tax: round(taxUsd),
   };
   return {

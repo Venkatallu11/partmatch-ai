@@ -5,6 +5,8 @@ import { clearData, mockNetwork, RATES, signedIn, visitor, withEnv } from './hel
 
 beforeEach(clearData);
 
+const GOOGLE = { SERPER_API_KEY: 'test-key', DAILY_API_CALL_LIMIT: '1000' };
+
 const shoppingResult = (title, price, extra = {}) => ({
   title,
   price,
@@ -23,7 +25,7 @@ const google = (byMarket) => [
 ];
 
 test('ranks by cost to the buyer across currencies, not by the number on the price tag', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([
     RATES,
     google({
@@ -42,7 +44,7 @@ test('ranks by cost to the buyer across currencies, not by the number on the pri
 });
 
 test('picks the cheapest seller for the quantity, not for one unit', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([
     RATES,
     google({
@@ -67,7 +69,7 @@ test('picks the cheapest seller for the quantity, not for one unit', async () =>
 });
 
 test('explains a low price tag that costs more at the door', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   const offers = (china, home) => [
     RATES,
     google({
@@ -91,7 +93,7 @@ test('explains a low price tag that costs more at the door', async () => {
 });
 
 test('reports a saving only between two real offers', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   const offers = [shoppingResult('Donaldson P553000 filter', '$50.00')];
   mockNetwork([RATES, google({ us: (q) => (q.includes('replacement') ? [] : offers) })]);
   const without = await visitor().post('/search', { query: 'Donaldson P553000' });
@@ -110,7 +112,7 @@ test('reports a saving only between two real offers', async () => {
 });
 
 test('answers a repeated search from the cache, free of charge', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   const calls = mockNetwork([RATES, google({ us: () => [shoppingResult('hydraulic seal kit', '$5.00')] })]);
   const browser = visitor();
   const first = await browser.post('/search', { query: 'hydraulic seal kit' });
@@ -125,7 +127,7 @@ test('answers a repeated search from the cache, free of charge', async () => {
 });
 
 test('limits visitors per day, then asks them to sign up', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([RATES, google({ us: () => [shoppingResult('valve', '$5.00')] })]);
   const browser = visitor();
   for (let i = 0; i < 5; i++) assert.equal((await browser.post('/search', { query: `ball valve ${i}` })).status, 200);
@@ -138,7 +140,7 @@ test('limits visitors per day, then asks them to sign up', async () => {
 });
 
 test('parallel searches cannot slip past the limit', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([RATES, google({ us: () => [shoppingResult('valve', '$5.00')] })]);
   const browser = visitor();
   const results = await Promise.all(Array.from({ length: 12 }, (_, i) => browser.post('/search', { query: `gate valve ${i}` })));
@@ -146,7 +148,7 @@ test('parallel searches cannot slip past the limit', async () => {
 });
 
 test('an outage is reported as one, and does not use up a search', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([RATES, ['https://google.serper.dev', () => new Response('Not enough credits', { status: 400 })]]);
   const browser = visitor();
   const { status, body } = await browser.post('/search', { query: 'gear pump' });
@@ -156,7 +158,7 @@ test('an outage is reported as one, and does not use up a search', async () => {
 });
 
 test('one failing market does not sink the rest, and is named', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([
     RATES,
     [
@@ -176,7 +178,7 @@ test('one failing market does not sink the rest, and is named', async () => {
 });
 
 test('a daily ceiling protects the API bill, with a reserve for paying customers', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key', DAILY_API_CALL_LIMIT: '10' });
+  withEnv({ ...GOOGLE, DAILY_API_CALL_LIMIT: '10' });
   const calls = mockNetwork([RATES, google({ us: () => [shoppingResult('coupling', '$5.00')] })]);
   const free = visitor();
   assert.equal((await free.post('/search', { query: 'shaft coupling a' })).status, 200);
@@ -190,7 +192,7 @@ test('a daily ceiling protects the API bill, with a reserve for paying customers
 });
 
 test('drops links that are not web addresses', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([
     RATES,
     google({
@@ -251,7 +253,7 @@ test('reads eBay listings without keeping seller names', async () => {
 });
 
 test('says when exchange rates are approximate', async () => {
-  withEnv({ SERPER_API_KEY: 'test-key' });
+  withEnv(GOOGLE);
   mockNetwork([
     ['https://open.er-api.com', () => new Response('down', { status: 503 })],
     google({ us: () => [shoppingResult('gasket', '$5.00')] }),
