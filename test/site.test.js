@@ -42,6 +42,17 @@ test('nothing in the site needs a looser content security policy', () => {
   }
 });
 
+test('the page asks for all start-up scripts at once, not one after the other', () => {
+  const needed = (file, seen = new Set()) => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    for (const [, address] of read(file).matchAll(/from '(\.[^']+)'/g)) needed(new URL(address, `http://x/${file}`).pathname.slice(1), seen);
+    return seen;
+  };
+  const asked = [...read('index.html').matchAll(/<(?:link rel="modulepreload" href|script type="module" src)="\/([^"]+)"/g)].map(([, file]) => file);
+  for (const file of needed('js/showcase/api.js', needed('js/main.js'))) assert.ok(asked.includes(file), `index.html should preload ${file}`);
+});
+
 test('every link, file and import exists', () => {
   const appPages = ['/', '/search', '/lists', '/identify', '/saved', '/quotes', '/pricing', '/account', '/admin'];
   for (const page of pages) {

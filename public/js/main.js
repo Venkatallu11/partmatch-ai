@@ -1,6 +1,6 @@
 import { api, inShowcase } from './api.js';
 import { html, paint } from './html.js';
-import { go, showError, startRouter } from './router.js';
+import { go, isPlainClick, showError, startRouter } from './router.js';
 import { forget, forgetHistory, loadState, refreshMe, state } from './state.js';
 import { countryOptions, tell, toast, whileBusy } from './ui.js';
 
@@ -50,14 +50,10 @@ document.addEventListener('me-changed', () => {
   drawBanners();
 });
 document.addEventListener('page-changed', () => {
-  closeMenus();
   for (const link of nav.querySelectorAll('.top-links a')) {
     if (location.pathname.startsWith(link.pathname)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-});
-menuButton.addEventListener('click', () => {
-  menuButton.setAttribute('aria-expanded', String(nav.classList.toggle('is-open')));
 });
 document.addEventListener('click', ({ target }) => {
   if (!account.contains(target)) account.querySelector('details')?.removeAttribute('open');
@@ -88,7 +84,10 @@ document.addEventListener('error', ({ target }) => target.closest?.('.picture') 
 if (inShowcase()) {
   document.addEventListener('click', async (event) => {
     const { target } = event;
-    if (target.matches('[data-tour]')) (await import('./showcase/tour.js')).startTour();
+    if (target.matches('[data-tour]') && isPlainClick(event)) {
+      event.preventDefault();
+      takeTour();
+    }
     if (target.matches('[data-start-over]')) {
       whileBusy(target, async () => {
         await api('/showcase/reset', { method: 'POST' });
@@ -126,12 +125,23 @@ async function start() {
     contact.href = `mailto:${state.config.contactEmail}`;
     contact.hidden = false;
   }
-  await startRouter();
+  const firstPage = startRouter();
+  // Not before the first page: someone in a hurry may have opened the menu already.
+  document.addEventListener('page-changed', closeMenus);
+  await firstPage;
   import('./home.js').then(({ startHome }) => startHome());
 }
 
-start().catch((error) => {
+const ready = start();
+ready.catch((error) => {
   const view = document.getElementById('view');
   if (location.pathname !== '/') showError(view, error, { retry: () => location.reload() });
   else toast(error.message);
 });
+
+async function takeTour() {
+  const [{ startTour }] = await Promise.all([import('./showcase/tour.js'), ready]);
+  startTour();
+}
+// The address /?tour starts it right away, to send to someone.
+if (inShowcase() && new URLSearchParams(location.search).has('tour')) takeTour();

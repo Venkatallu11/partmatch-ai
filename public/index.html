@@ -16,6 +16,27 @@
   <link rel="stylesheet" href="/css/app.css">
   <script src="/js/boot.js"></script>
   <script type="module" src="/js/main.js"></script>
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/html.js">
+  <link rel="modulepreload" href="/js/router.js">
+  <link rel="modulepreload" href="/js/state.js">
+  <link rel="modulepreload" href="/js/ui.js">
+  <link rel="modulepreload" href="/js/format.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/offers.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/chart.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/showcase/api.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/showcase/data.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/showcase/tour.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/csv.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/landed.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/markets.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/money.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/parts.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/plans.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/quotes.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/rank.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/samples.js" fetchpriority="low">
+  <link rel="modulepreload" href="/js/shared/tax-rates.js" fetchpriority="low">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -37,7 +58,7 @@
     </div>
   </header>
   <div class="banner banner-showcase showcase-only"><div class="wrap"><span><strong>Showcase</strong> with sample offers. The calculation is real.</span>
-    <button type="button" class="link" data-tour>Take the tour</button></div></div>
+    <a href="/?tour" data-tour>Take the tour</a></div></div>
   <div id="banners"></div>
 
   <main id="main">
@@ -54,7 +75,7 @@
               <button class="btn btn-mint">Search</button>
             </form>
             <p class="hero-try">Try <a rel="nofollow" href="/search?q=Donaldson+P553000">Donaldson P553000</a>, <a rel="nofollow" href="/search?q=SKF+6205-2RS">SKF 6205-2RS</a> or <a rel="nofollow" href="/search?q=JCB+332%2FY8994+seal+kit">JCB 332/Y8994 seal kit</a>.<span class="live-only"> No account needed.</span></p>
-            <p class="showcase-only hero-tour"><button type="button" class="btn btn-on-navy" data-tour>Take the tour</button></p>
+            <p class="showcase-only hero-tour"><a class="btn btn-on-navy" href="/?tour" data-tour>Take the tour</a></p>
             <noscript><p class="hero-try">Searching needs JavaScript. Please turn it on in your browser.</p></noscript>
           </div>
           <section class="rank" data-example="ranking" aria-label="Example: one part from four sellers"></section>
@@ -135,7 +156,7 @@
               <blockquote>With 2+ years sourcing hydraulic and pneumatic parts globally across India, Europe and Southeast Asia, I built the tool I always needed.</blockquote>
               <figcaption><a href="https://linkedin.com/in/venkata-rao-allu" target="_blank" rel="noopener">Venkata Rao Allu</a>, mechanical engineer</figcaption>
             </figure>
-            <p class="row"><a class="btn btn-mint" href="/search">Search a part</a><button type="button" class="btn btn-on-navy showcase-only" data-tour>Take the tour</button></p>
+            <p class="row"><a class="btn btn-mint" href="/search">Search a part</a><a class="btn btn-on-navy showcase-only" href="/?tour" data-tour>Take the tour</a></p>
           </div>
         </div>
       </section>

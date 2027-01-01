@@ -87,7 +87,7 @@ export function showError(element, error, { retry = () => show() } = {}) {
   element.querySelector('[data-retry]')?.addEventListener('click', retry);
 }
 
-const isPlainClick = (event) => event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+export const isPlainClick = (event) => event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 const isAppPath = (path) => path === '/' || ROUTES.some((route) => route.path.test(path));
 
 export function startRouter() {

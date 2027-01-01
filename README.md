@@ -4,7 +4,7 @@
 
 Industrial parts search for maintenance engineers, buyers and repair shops. One search checks Google Shopping in eight countries and eBay, then ranks the offers by what they cost at the buyer's door: price, shipping, duty, customs clearance and tax.
 
-**[Open the showcase](https://partmatch-ai.vercel.app)** and press **Take the tour**. Every feature works right away on sample offers, without an account.
+**[Open the showcase](https://partmatch-ai.vercel.app)**, or [go straight to the tour](https://partmatch-ai.vercel.app/?tour). Every feature works right away on sample offers, without an account.
 
 | One search | A whole parts list | The owner's view |
 |---|---|---|

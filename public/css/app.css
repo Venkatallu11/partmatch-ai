@@ -357,7 +357,7 @@ html:not(.is-showcase) .showcase-only,
   color: var(--on-navy-soft);
 }
 .banner-showcase strong,
-.banner-showcase .link {
+.banner-showcase a {
   color: var(--mint);
 }
 .banner + .banner {
@@ -889,7 +889,7 @@ dialog::backdrop {
 
 /* One part from four sellers, by price tag and by cost at the door */
 .rank {
-  min-height: 548px;
+  min-height: 611px; /* its height once filled, so the page stays still */
   padding: 20px 24px 18px;
   background: var(--panel);
   border-radius: 10px;
@@ -1262,7 +1262,7 @@ html:not(.is-showcase) .way:nth-child(n + 3) {
 .mini-columns rect {
   fill: var(--chart);
 }
-[data-feature]:not(.is-on) {
+html:not(.is-showcase) [data-feature]:not(.is-on) {
   display: none;
 }
 .faq details {
